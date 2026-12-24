@@ -44,7 +44,7 @@ jobs:
       - name: Unit tests (all including slow)
         run: >
           uv run pytest tests/unit tests/property
-          -q --tb=short --timeout=120
+          -q --tb=short --timeout=120 -n 3 --dist loadfile
           --junitxml=junit-unit-${{ matrix.os }}.xml
 
       - name: Upload unit test results
@@ -60,7 +60,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: >
           uv run pytest tests/integration tests/snapshot
-          -q --tb=short --timeout=120
+          -q --tb=short --timeout=120 -n 3 --dist loadfile
           --junitxml=junit-integration-${{ matrix.os }}.xml
 
       - name: Upload integration test results

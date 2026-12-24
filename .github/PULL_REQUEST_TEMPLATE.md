@@ -8,8 +8,8 @@
 
 ## Test Evidence
 
-- [ ] Unit tests pass — `uv run pytest tests/unit/ -x -q`
-- [ ] Integration tests pass — `QT_QPA_PLATFORM=offscreen uv run pytest tests/integration/ -x -q`
+- [ ] Unit tests pass — `uv run pytest tests/unit/ -x -q -n 3 --dist loadfile`
+- [ ] Integration tests pass — `QT_QPA_PLATFORM=offscreen uv run pytest tests/integration/ -x -q -n 3 --dist loadfile`
 - [ ] Coverage still above 80% — `uv run pytest --cov=biome_fm --cov-fail-under=80 -q`
 - [ ] Lint clean — `ruff check src/ && mypy src/`
 - [ ] Manual smoke test in the running app — describe below if UI changed

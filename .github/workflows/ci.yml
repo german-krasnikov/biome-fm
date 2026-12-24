@@ -72,7 +72,7 @@ jobs:
           mkdir -p reports
           uv run pytest tests/unit tests/property \
             -m "not slow" \
-            -q --tb=short --timeout=30 \
+            -q --tb=short --timeout=30 -n 3 --dist loadfile \
             --cov=biome_fm --cov-report=xml:coverage.xml \
             --cov-fail-under=0 \
             --junitxml=reports/unit-junit.xml
@@ -117,7 +117,7 @@ jobs:
           mkdir -p reports
           uv run pytest tests/integration tests/snapshot \
             -m "not slow" \
-            -q --tb=short --timeout=60 \
+            -q --tb=short --timeout=60 -n 3 --dist loadfile \
             --cov=biome_fm --cov-report=xml:coverage-integration.xml \
             --cov-fail-under=0 \
             --junitxml=reports/integration-junit.xml

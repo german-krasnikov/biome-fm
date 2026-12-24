@@ -8,8 +8,8 @@ Index: [README.md](README.md).
 uv sync --extra dev
 uv run ruff check src/
 uv run mypy src/
-QT_QPA_PLATFORM=offscreen uv run pytest tests/unit tests/property -m "not slow" --timeout=30
-QT_QPA_PLATFORM=offscreen uv run pytest tests/integration tests/snapshot -m "not slow" --timeout=60
+QT_QPA_PLATFORM=offscreen uv run pytest tests/unit tests/property -m "not slow" --timeout=30 -n 3 --dist loadfile
+QT_QPA_PLATFORM=offscreen uv run pytest tests/integration tests/snapshot -m "not slow" --timeout=60 -n 3 --dist loadfile
 uv run python scripts/check_version.py
 uv run python scripts/sync_versions.py --check
 ```
