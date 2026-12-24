@@ -1,4 +1,14 @@
 """Integration tests for apply_theme — requires Qt (offscreen)."""
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def restore_app_theme(qapp):
+    """The theme QSS sizes fonts in px on the shared app; leaked, later pointSize() is -1."""
+    style_sheet, palette = qapp.styleSheet(), qapp.palette()
+    yield
+    qapp.setStyleSheet(style_sheet)
+    qapp.setPalette(palette)
 
 
 def test_apply_theme_dark(qapp):

@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import threading
-import time
-
 
 from biome_fm.models.deps_scanner import _DEFAULT_PATTERNS, load_junk_patterns, scan_cleanup_dirs
+from biome_fm.presenters import space_reclaimer_presenter
 from biome_fm.presenters.space_reclaimer_presenter import ReclaimEntry, SpaceReclaimerPresenter
-
 
 # ── load_junk_patterns ────────────────────────────────────────────────────────
 
@@ -65,18 +63,26 @@ def test_presenter_calls_on_results(tmp_path):
     assert results[0][0].size > 0
 
 
-def test_presenter_cancel(tmp_path):
+def test_presenter_cancel(tmp_path, monkeypatch):
     (tmp_path / "node_modules").mkdir()
 
     called = threading.Event()
+    cancelled = threading.Event()
 
     def on_results(entries):
         called.set()
 
+    def scan_after_cancel(*args, **kwargs):
+        cancelled.wait(timeout=5)
+        return scan_cleanup_dirs(*args, **kwargs)
+
+    # Otherwise the scan can finish before cancel() is reached on a busy machine.
+    monkeypatch.setattr(space_reclaimer_presenter, "scan_cleanup_dirs", scan_after_cancel)
     p = SpaceReclaimerPresenter(tmp_path, _DEFAULT_PATTERNS, on_results)
     p.start()
     p.cancel()
-    # Give thread time to finish
-    time.sleep(0.2)
+    cancelled.set()
+    p._thread.join(timeout=5)
 
+    assert not p._thread.is_alive()
     assert not called.is_set()
