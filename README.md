@@ -17,7 +17,7 @@ You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), 
 **1. Install.** Biome FM is not on PyPI, so install this tested commit from GitHub:
 
 ```sh
-uv tool install git+https://github.com/german-krasnikov/biome-fm@ccf881bd3d
+uv tool install git+https://github.com/german-krasnikov/biome-fm@9398e4770a
 ```
 
 **2. Make a practice folder and start.** There is [no undo](#know-this-before-you-use-real-files), so do not begin with real files. In a macOS or Linux shell:
@@ -67,7 +67,7 @@ AI is optional, and most routes need one extra package. Pick your row:
 We tested these routes with simulated replies, not with the live services. For an Anthropic key, reinstall like this:
 
 ```sh
-uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@ccf881bd3d
+uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@9398e4770a
 ```
 
 To keep several providers, name them all in one command: `--with anthropic --with openai`. Then choose one in the AI panel (`F10`).
@@ -120,10 +120,10 @@ The AI chat sends more: the folder path, the name under the cursor, your earlier
 
 ## Know This Before You Use Real Files
 
-Biome FM 0.36.0 is an early version. These points can cost you files:
+Biome FM 0.36.1 is an early version. These points can cost you files:
 
 - **No undo** for copy, move, rename or delete.
-- **Installed before December 25, 2026?** Run the install command again. The release v0.36.0 deletes a file for good if you press `F6` with both panes in one folder and choose **Overwrite**.
+- **Do you still have v0.36.0?** Run the install command again. That version deletes a file for good if you press `F6` with both panes in one folder and choose **Overwrite**.
 - **Move a folder onto one with the same name.** **Overwrite** (preselected) replaces the whole folder, so files that exist only in the old one are deleted. Choose **Skip** or **Rename**.
 - **Sync.** **Sync →** and **← Sync** overwrite files of a different size, newer ones too. One question first tells you how many and names a few; press a **Preview** button to see all names. It does not look into folders that exist on both sides.
 - **Duplicate finder.** After one question, **Move Duplicates to Trash** moves every match but the first of all groups. You cannot pick single files, so check the list first.
