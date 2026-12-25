@@ -25,6 +25,8 @@ Limits of the router and panes:
 - A copy or move writes through local file calls, so it cannot write into an archive either.
 - Copying a single file out of an archive works. Copying a folder out fails: `ManagerPresenter._start_op` treats the
   router as a remote source, which bypasses the archive branch in `ProgressCopyCmd`.
+- **Archive files cannot be moved, renamed or deleted.** The router treats a path that ends in an archive extension as the
+  inside of the archive, so `move` and `delete` raise `VFSReadOnlyError`. Copying the file works.
 - An archive inside an archive is not browsable.
 - A tar name with another dot, such as `release-1.2.tar.gz`, is not recognised by the router.
 - The `extra_archive_extensions` hook changes the router only. `ArchiveVFS` reads zip and tar formats, and
@@ -85,11 +87,18 @@ symlink turns into a regular file. Do not save binary files, scripts or links wi
   Overwrite. If nobody answers within 30 s the worker cancels (`models/conflict_resolver.py`).
 - **Copy, overwrite:** an existing folder is merged. A top-level file is backed up and restored if the copy fails. After
   success the backup, `.biome_bak_*.tmp`, stays in the destination folder.
-- **Move onto itself destroys the source.** F6 (or Ctrl+.) with the destination equal to the source's folder reports a
-  conflict; Overwrite deletes the source, then the move fails. Both panes can show one folder. Only `drop_files` filters
-  this case.
-- **Move, overwrite:** `ProgressMoveCmd` deletes the destination, then moves. For a folder, files that existed only there
-  are lost, and a failed move does not bring them back.
+- **Move into the same folder:** `ProgressMoveCmd` moves nothing and raises `SameFileError`. When only some items are
+  already in the destination, it skips those. Folders are compared with `os.path.samefile`, so links and letter case do
+  not matter.
+- **Move, overwrite:** the old destination is renamed to `.biome_bak_*.tmp`, the item is moved, then the backup is
+  deleted. If the move fails or the item does not arrive, the old version comes back. If the move stops halfway, both
+  versions stay and the old one gets a free name such as `proj_1`. A backup that cannot be deleted gets such a name too:
+  the other items are still moved, and the error at the end names it. The backup keeps its hidden name if the app is
+  killed in between, or if the file name is too long for a number. For a folder, a successful overwrite deletes files
+  that existed only in the old one.
+- **Refused moves:** a folder into itself, an item in a folder that is not writable, an overwrite that would remove an
+  item of the same operation (`_Unmoved`), and a link over an entry it leads to (`_leads_to`). The operation stops
+  there; items before it are already moved.
 - Cancel removes the file being written, or the whole folder if the copy created it. Inside a merged folder, the file
   being written can be an existing destination file, which has no backup. Finished items stay.
 - "Verify checksum after copy" compares SHA-256 for local file copies. A mismatch raises `RuntimeError` and stops the
@@ -100,7 +109,7 @@ symlink turns into a regular file. Do not save binary files, scripts or links wi
 | Trigger | Result | Asks first |
 |---|---|---|
 | `Delete` key | System trash | No |
-| F6 into the source's own folder, then Overwrite | Permanent | Conflict dialog only |
+| F6, then Overwrite | Removes the old destination after the move succeeded | Conflict dialog only |
 | F8, Shift+Delete, context menu Delete, sentence dialog | Permanent | Yes |
 | Duplicate finder, delete button (`app.py` `_open_dup_finder`) | Unlinks every copy but the first found, in every group. A symlink counts as a copy of its target, so the kept path can be a link to a deleted file | No |
 | Sync with "Delete files not in source" | Permanent | No |

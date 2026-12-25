@@ -38,7 +38,7 @@ If you see `command not found`, uv's folder is not on your `PATH`. Run `uv tool 
 3. Select `Invoice 0412 FINAL (2).pdf` and press `F5`, or click **F5 Copy** at the bottom. On a Mac laptop, function keys may need `Fn`.
 4. Press `Enter` for **OK**, check the path, then press `Enter` again for **Copy**.
 
-**Result:** the file is listed in both panes. `F6` moves instead of copying. **Never press `F6` while both panes show the same folder:** it can [delete the file](#know-this-before-you-use-real-files).
+**Result:** the file is listed in both panes. `F6` moves instead of copying.
 
 To remove the app, run `uv tool uninstall biome-fm`. Your settings stay on disk.
 
@@ -123,8 +123,7 @@ The AI chat sends more: the folder path, the name under the cursor, your earlier
 Biome FM 0.36.0 is an early version. These points can cost you files:
 
 - **No undo** for copy, move, rename or delete.
-- **Move with both panes in one folder.** `F6`, then **Overwrite** (preselected), deletes the file or folder for good. Both panes start in your home folder, so read the destination first.
-- **Move a folder onto one with the same name.** **Overwrite** deletes the old folder first, including files that exist only there. Choose **Skip** or **Rename**.
+- **Move a folder onto one with the same name.** **Overwrite** (preselected) replaces the whole folder, so files that exist only in the old one are deleted. Choose **Skip** or **Rename**.
 - **Sync.** **Sync →** and **← Sync** overwrite files of a different size at once, newer ones too. With **Delete files not in source** ticked, they also delete for good without asking.
 - **Extract Here**, **Compress** and **New File** overwrite an existing file of the same name without asking.
 - **Built-in editor (`F4`).** Saving rewrites the file as UTF-8 text and resets its permissions. Do not save binary files or scripts with it.
@@ -134,6 +133,7 @@ Biome FM 0.36.0 is an early version. These points can cost you files:
 These parts are limited or broken:
 
 - **SFTP** does not connect: it rejects every host.
+- **Moving, renaming or deleting a ZIP or TAR file** fails with "read-only". Copying it works.
 - **Copying a folder out of a ZIP** fails. Single files work.
 - **Image previews.** With `F3`, many JPEG photos show as hex code. `F11` opens the picture very small: press `→`, then `←` to enlarge it.
 - **Typing an operation as a sentence** (`Ctrl+Shift+N`) needs exact file names and an existing folder inside the current one. A pattern such as `*.pdf` does nothing, and no message appears.

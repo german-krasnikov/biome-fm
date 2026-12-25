@@ -1,6 +1,7 @@
 """Integration tests for ManagerPresenter — real LocalVFS + real filesystem."""
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -119,3 +120,41 @@ def test_switch_pane_changes_target(setup):
 
     assert (left_dir / "x.txt").exists()
     assert f.exists()  # original in right still there
+
+
+def test_f6_with_both_panes_in_one_folder_keeps_the_files(tmp_path: Path):
+    """Both panes start in the same folder, and the conflict dialog preselects Overwrite."""
+    from biome_fm.models.conflict_resolver import ConflictAction
+    from biome_fm.operations.queue import make_serial_queue
+    from biome_fm.operations.task import OpConflict, OpError
+
+    photo, folder = tmp_path / "photo.jpg", tmp_path / "album"
+    photo.write_text("data")
+    folder.mkdir()
+    (folder / "1.jpg").write_text("inside")
+    vfs, queue = LocalVFS(), make_serial_queue()
+    left, right = PanePresenter(FakePaneView(), vfs), PanePresenter(FakePaneView(), vfs)
+    left.navigate_to(tmp_path)
+    right.navigate_to(tmp_path)
+    mgr = ManagerPresenter(left, right, vfs, EventBus(), op_queue=queue)
+
+    # F6 asks for the destination and offers the other pane, which is the same folder.
+    mgr.move_to([_item(photo), _item(folder)], right.current_path)
+
+    events = []
+    for _ in range(200):
+        for ev in queue.drain():
+            events.append(ev)
+            if isinstance(ev, OpConflict):
+                ev.resolver.reply(ConflictAction.OVERWRITE)
+        if queue.active_count() == 0:
+            break
+        time.sleep(0.01)
+    events += queue.drain()
+    queue.shutdown()
+
+    errors = [ev for ev in events if isinstance(ev, OpError)]
+    assert len(errors) == 1
+    assert "same folder" in str(errors[0].error)
+    assert photo.read_text() == "data"
+    assert (folder / "1.jpg").read_text() == "inside"

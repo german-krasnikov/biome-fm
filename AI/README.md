@@ -63,12 +63,10 @@ The gates and their exact commands are in [testing.md](testing.md).
 Data safety:
 
 - There is no undo.
-- Moving a file or folder into its own folder and choosing Overwrite (preselected) deletes it
-  ([file-operations.md](file-operations.md#confirm-conflict-cancel-verify)).
 - New File with a taken name empties that file; Compress and Extract Here overwrite without asking
   ([file-operations.md](file-operations.md#commands)).
 - Saving in the built-in editor (F4) can damage a file ([file-operations.md](file-operations.md#built-in-editor-f4)).
-- Overwriting a folder during a move deletes the destination folder first ([file-operations.md](file-operations.md#confirm-conflict-cancel-verify)).
+- Overwriting a folder during a move replaces it: files that exist only in the old one are deleted ([file-operations.md](file-operations.md#confirm-conflict-cancel-verify)).
 - Moving to a remote pane moves the file into a **local** path named like the remote one ([file-operations.md](file-operations.md#backends)).
 - The duplicate finder, sync with mirror and "Delete >7 days" in Temp Files delete without asking. The duplicate finder
   can keep a symlink and delete the real file ([file-operations.md](file-operations.md#delete-paths)).

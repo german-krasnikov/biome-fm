@@ -94,12 +94,15 @@ class LocalVFS:
             shutil.copy2(src, dst)
 
     def move(self, src: Path, dst: Path, *, overwrite: bool = False) -> None:
-        if not overwrite and dst.exists():
+        if not overwrite:
             try:
-                if not os.path.samefile(src, dst):
-                    raise FileExistsError(f"'{dst.name}' already exists")
+                # The same entry under another letter case is a rename. A link and its target are
+                # two entries: moving the link over the target would destroy the only real file.
+                taken = not os.path.samestat(os.lstat(src), os.lstat(dst))
             except FileNotFoundError:
-                pass  # dst disappeared between exists() and samefile() — proceed
+                taken = False  # dst is free, or src is missing and shutil.move will say so
+            if taken:
+                raise FileExistsError(f"'{dst.name}' already exists")
         shutil.move(str(src), str(dst))
 
     def delete(self, path: Path) -> None:

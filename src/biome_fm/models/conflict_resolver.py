@@ -1,6 +1,7 @@
 """Conflict resolution for file copy/move operations."""
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 from enum import Enum, auto
@@ -19,13 +20,13 @@ class ConflictAction(Enum):
 
 def auto_rename(dst: Path) -> Path:
     """Return dst unchanged if it doesn't exist, else foo.txt → foo_1.txt → foo_2.txt."""
-    if not dst.exists():
+    if not os.path.lexists(dst):
         return dst
     stem, suffix = dst.stem, dst.suffix
     n = 1
     while True:
         candidate = dst.with_name(f"{stem}_{n}{suffix}")
-        if not candidate.exists():
+        if not os.path.lexists(candidate):
             return candidate
         n += 1
 

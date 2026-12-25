@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+**Copy / Move**
+- `F6` with both panes in one folder no longer deletes the item. Choosing Overwrite removed the source before the move; now the move stops with "Source and destination are the same folder".
+- Overwrite during a move deletes the old version only after the new one has arrived. If the move fails, the old version comes back. If it fails halfway, both versions stay and the old one gets a free name such as `proj_1`.
+- Overwrite is refused when it would remove an item you are moving: `proj/proj` over the outer `proj`, two selected items with one name, a folder that holds another selected item, or a link over the file it points to.
+- A folder is not moved into itself, and an item is not moved out of a read-only folder. Before, the second case copied the item, emptied the original and then failed.
+- A link that points nowhere counts as an existing file: a move asks before it replaces one, and automatic names skip it.
+
 ## [v0.36.0] — 2026-09-03
 
 ### Removed
