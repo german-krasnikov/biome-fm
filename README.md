@@ -14,10 +14,10 @@ Illustration with a prepared AI reply. Your model may suggest other names. [See 
 
 You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the right Python for you. The first install downloads about 450 MB, mostly Qt. You do not need an AI account.
 
-**1. Install.** Biome FM is not on PyPI, so install this tested commit from GitHub:
+**1. Install.** Biome FM is not on PyPI, so install the tagged release from GitHub:
 
 ```sh
-uv tool install git+https://github.com/german-krasnikov/biome-fm@9398e4770a
+uv tool install git+https://github.com/german-krasnikov/biome-fm@v0.36.1
 ```
 
 **2. Make a practice folder and start.** There is [no undo](#know-this-before-you-use-real-files), so do not begin with real files. In a macOS or Linux shell:
@@ -67,7 +67,7 @@ AI is optional, and most routes need one extra package. Pick your row:
 We tested these routes with simulated replies, not with the live services. For an Anthropic key, reinstall like this:
 
 ```sh
-uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@9398e4770a
+uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@v0.36.1
 ```
 
 To keep several providers, name them all in one command: `--with anthropic --with openai`. Then choose one in the AI panel (`F10`).
