@@ -1,347 +1,172 @@
-# biome-fm — Dual-Pane File Manager with AI That Actually Operates Files
+# Biome FM
 
-<p align="center">
-  <img src="docs/assets/screenshot.png" alt="biome-fm screenshot" width="800" />
-</p>
+**Manage files in two panes, and check every AI rename before it happens.**
 
-<p align="center">
-  <!-- STATUS -->
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
-  <a href="https://github.com/german-krasnikov/biome-fm/stargazers"><img src="https://img.shields.io/github/stars/german-krasnikov/biome-fm?style=flat" alt="Stars" /></a>
-  <a href="https://github.com/german-krasnikov/biome-fm/commits/main"><img src="https://img.shields.io/github/last-commit/german-krasnikov/biome-fm" alt="Last Commit" /></a>
-  <br/>
-  <!-- SPEC -->
-  <img src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python 3.12+" />
-  <img src="https://img.shields.io/badge/Qt-6.7%2B-41CD52?logo=qt&logoColor=white" alt="Qt 6.7+" />
-  <img src="https://img.shields.io/badge/version-0.32.0-informational" alt="v0.32.0" />
-  <br/>
-  <!-- STACK -->
-  <img src="https://img.shields.io/badge/PySide6-GUI-41CD52?logo=qt&logoColor=white" alt="PySide6" />
-  <img src="https://img.shields.io/badge/pluggy-plugins-orange" alt="pluggy" />
-  <img src="https://img.shields.io/badge/AI-Claude%20%7C%20OpenAI%20%7C%20Ollama-ff6b35" alt="AI backends" />
-</p>
+Keyboard-driven, Total Commander-style dual-pane file manager in Python and Qt (PySide6), with file previews, ZIP and TAR browsing and Git status · tested on macOS, not verified on Windows or Linux · AI is optional · free, [MIT](#license)
 
-> Total Commander-style dual-pane file manager with a built-in AI that reads your filesystem and executes file operations on your behalf — locally, over SFTP, or inside archives.
+[![The AI got one name wrong. You caught it. The Biome FM window has two panes. In Downloads, the photo IMG_2041.jpg keeps its name and the AI's guess, invoice-2041.jpg, is crossed out. In archive are two renamed files, invoice-0412.pdf and invoice-0509.pdf, with their old names below.](docs/assets/film.svg)](#say-no-to-a-bad-name)
 
-biome-fm is a keyboard-driven dual-pane file manager built on PySide6. The left pane and the right pane stay in sync while an embedded AI chat watches both. You describe what you want in plain English — the AI calls the same VFS layer the UI uses and does it. No copy-paste of paths, no shell scripting, no context-switching. It runs on macOS, Windows, and Linux, and connects to Claude, OpenAI, and Ollama out of the box.
+Illustration with a prepared AI reply. Your model may suggest other names. [See exactly what the AI receives](#say-no-to-a-bad-name).
 
----
-
-## Why biome-fm?
-
-- **Stop alt-tabbing.** Terminal, diff viewer, hex editor, archive browser, image preview, PDF reader, git-diff — all tabs inside the same window.
-- **AI that operates, not just advises.** The chat panel has write access to the VFS. Ask it to reorganize a folder and it executes the moves.
-- **Extensible by design.** pluggy hooks let you add VFS backends, preview renderers, AI providers, and themes as isolated plugins without touching core.
-- **Cross-platform, no compromise.** One codebase, native look on macOS, Windows, and Linux. TOML theming with glass effects ships out of the box.
-
-### What you can say
-
-> "Move all PDFs older than 30 days into archive/2024/"
-
-> "Rename these 47 screenshots to kebab-case using their EXIF dates"
-
-> "Find duplicate images in this folder and show me a side-by-side comparison"
-
-> "What changed in this repo since last Tuesday? Show me the diff."
-
----
+[Quick start](#quick-start) · [Limits](#know-this-before-you-use-real-files) · [Keyboard shortcuts](docs/keyboard-shortcuts.md) · [Changelog](CHANGELOG.md)
 
 ## Quick Start
 
-**Prerequisites:** Python 3.12+, [uv](https://docs.astral.sh/uv/)
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the right Python for you. The first install downloads about 450 MB, mostly Qt. You do not need an AI account.
 
-```bash
-uv tool install biome-fm
+**1. Install.** Biome FM is not on PyPI, so install the tagged release from GitHub:
+
+```sh
+uv tool install git+https://github.com/german-krasnikov/biome-fm@v0.36.0
+```
+
+**2. Make a practice folder and start.** There is [no undo](#know-this-before-you-use-real-files), so do not begin with real files. In a macOS or Linux shell:
+
+```sh
+mkdir -p ~/biome-demo/archive
+touch ~/biome-demo/"Invoice 0412 FINAL (2).pdf"
+touch ~/biome-demo/"invoice_0509 copy.pdf" ~/biome-demo/IMG_2041.jpg
 biome-fm
 ```
 
-<details>
-<summary>Install from source</summary>
+If you see `command not found`, uv's folder is not on your `PATH`. Run `uv tool update-shell` and open a new terminal.
 
-```bash
-git clone https://github.com/german-krasnikov/biome-fm.git
-cd biome-fm
-uv sync
-uv run biome-fm
+**3. Copy a file to the other pane.** Both panes open in your home folder.
+
+1. On the left, select `biome-demo` and press `Enter`.
+2. Press `Tab`. On the right, open `biome-demo`, then `archive`. Press `Tab` to go back.
+3. Select `Invoice 0412 FINAL (2).pdf` and press `F5`, or click **F5 Copy** at the bottom. On a Mac laptop, function keys may need `Fn`.
+4. Press `Enter` for **OK**, check the path, then press `Enter` again for **Copy**.
+
+**Result:** the file is listed in both panes. `F6` moves instead of copying. **Never press `F6` while both panes show the same folder:** it can [delete the file](#know-this-before-you-use-real-files).
+
+To remove the app, run `uv tool uninstall biome-fm`. Your settings stay on disk.
+
+## What You Can Do Without AI
+
+On a Mac, press `⌘` where this page says `Ctrl`. Most keys are in [keyboard shortcuts](docs/keyboard-shortcuts.md), but its `y` sequences and `Ctrl+Shift+Y` do nothing in this version.
+
+- **Copy with a check.** Press `F5` and tick **Verify checksum after copy**. For local files, Biome FM compares SHA-256 and reports a mismatch as an error.
+- **Look inside without opening.** Press `F3` to preview code, Markdown, CSV and JSON. Press `Enter` to open a ZIP or TAR like a folder, then copy single files out with `F5`.
+- **See Git status beside your files.** Changed files get a colored bar and name. If `cm` is installed, Unity Version Control (Plastic SCM) opens in its own window from the **Tools** menu. We have not tested that window.
+- **Rename many files at once.** Mark two or more, right-click and choose **Batch Rename...** for find and replace, or regex, with a live preview.
+- **Find by name.** Press `Ctrl+P` for commands and `Ctrl+Shift+P` for files in the current folder and up to four levels below.
+- **Compare two folders before you sync.** Choose **Tools > Synchronize Directories** and press a **Preview** button. It covers the top level only, even with **Include subdirectories** ticked.
+
+## Let an AI Suggest Names
+
+AI is optional, and most routes need one extra package. Pick your row:
+
+| You have | Do this |
+|---|---|
+| Claude Code CLI on your `PATH` | Nothing to add |
+| Anthropic API key | Reinstall with `--with anthropic`, set `ANTHROPIC_API_KEY`, then change the model as shown below |
+| OpenAI API key | Reinstall with `--with openai`, set `OPENAI_API_KEY`. OpenAI [retires](https://developers.openai.com/api/docs/deprecations) the default model, `gpt-4o`, on January 14, 2027 |
+| Ollama with `llama3.2` | Reinstall with `--with httpx` |
+
+We tested these routes with simulated replies, not with the live services. For an Anthropic key, reinstall like this:
+
+```sh
+uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@v0.36.0
 ```
 
-</details>
+To keep several providers, name them all in one command: `--with anthropic --with openai`. Then choose one in the AI panel (`F10`).
 
-<details>
-<summary>Compatibility</summary>
+**Restart Biome FM** from the terminal that has your key or CLI. With an Anthropic key, change the model once, because the default was [retired on June 15, 2026](https://platform.claude.com/docs/en/about-claude/model-deprecations): press `F10`, pick `claude-haiku-4-5-20251001` and press `F10` again.
 
-| Component | Minimum | Tested |
-|-----------|---------|--------|
-| Python    | 3.12    | 3.12   |
-| PySide6   | 6.7     | 6.8    |
-| OS        | macOS, Windows, Linux | macOS |
+Open `biome-demo` on the left and its `archive` folder on the right:
 
-</details>
+1. Select `IMG_2041.jpg` and press `Shift+Down` three times. All three files are marked.
+2. Right-click and choose **AI Rename Suggestions…** from the menu.
+3. The columns open narrow, so drag their borders until you can read each full name.
+4. Untick every name you do not want, here the one for the photo. Press **OK**.
+5. To move the two renamed files, select `IMG_2041.jpg` and press `Shift+Down` three times again. That unmarks the photo and marks the PDFs. Press `F6` and confirm both dialogs.
 
-<details>
-<summary>Development setup</summary>
+**If you see "No suggestions available",** no provider answered with a plain list. Some models wrap the list in extra text, which this version does not accept. Try again or choose another model.
 
-```bash
-uv sync --all-extras
-uv run pre-commit install
-uv run pytest
+## Say No to a Bad Name
+
+The AI sees names, not pictures, so it can call a photo an invoice. You see its guess next to the original before anything is renamed.
+
+![Biome FM sends file names from your folder to your AI. Three suggestions come back to a gate called You decide. You untick the wrong one. Only the two ticked names reach your folder: 2 renamed, 1 kept.](docs/assets/how-it-works.svg)
+
+1. Biome FM sends the names of the marked files to the AI you connected, not their contents.
+2. The suggestions come back as a table. Each suggested name starts ticked, so untick what you do not want.
+3. **OK** renames the ticked files only. If a new name already exists, the rename stops there: the files after it keep their old names, and no message appears.
+
+There is no undo, so read the table first. We ran this example through the app with a prepared AI reply.
+
+**This is all Biome FM sends for a rename:** one instruction and the file names. No folder path, no contents.
+
+```text
+Suggest better, more descriptive filenames for these files.
+Return a JSON array of strings, same length as input.
+Use null to keep the original name.
+Input: ["IMG_2041.jpg", "Invoice 0412 FINAL (2).pdf", "invoice_0509 copy.pdf"]
+Return ONLY the JSON array.
 ```
 
-Optional extras: `ai` (Anthropic + embeddings), `perf` (Rust bindings for speed).
-
-</details>
-
----
-
-## Features
-
-**File Operations**
-- Async copy/move with progress bar + cancel
-- Conflict resolution dialog with per-file decisions
-- Transfer queue panel (pause, reorder, retry)
-- Create/extract archives (zip, tar, encrypted 7z + plugin extensions)
-- Checksum dialog (MD5, SHA-256)
-- Verify after copy (SHA-256 source vs destination; raises `VerifyError` on mismatch)
-- Every mutation is a Command (execute-only, no undo)
-- Dry-run preview before destructive operations
-- Batch execute on selection with template substitution
-- Space reclaimer — find and remove large/duplicate files
-- Clipboard history ring (last 20 entries)
-- `ChownCmd` for ownership changes
-
-**UI & Navigation**
-- Dual-pane, multi-tab layout with named workspaces; workspace switcher dialog
-- Breadcrumb bar with drag-and-drop path segments
-- Sidebar: Smart Folders, volumes + usage bar, bookmarks, recent projects, recent locations
-- Tab lock (ignores sync-browse navigation) and tab link (mirrors navigation between tabs)
-- Embedded terminal (Ctrl+`), full-screen subshell toggle (Ctrl+O), clickable `file:line` errors
-- Inline rename (F2), batch rename with metadata fields (EXIF, MP3 tags)
-- Flat/recursive view, TC-style file marks
-- OmniBar — unified navigation, command, and search in one input
-- Command palette (Ctrl+P) with frecency ranking, F1-F10 action bar
-- Gallery view with async thumbnail loading
-- Directory comparison panel (side-by-side diff)
-- Custom toolbar builder
-- Per-directory view state, path autocomplete
-- Global UI zoom (Ctrl+=/Ctrl+-), word wrap and text zoom in preview
-- Mouse back/forward buttons + trackpad two-finger swipe
-- macOS Touch Bar stub
-- Session view mode persistence across restarts
-
-**Search & Filter**
-- Quick filter with character highlight
-- Select by pattern (glob/regex)
-- Fuzzy finder (Ctrl+P), virtual search pane
-- Reusable search templates
-- Advanced filter predicates: `size:>10m mod:today ext:py`
-- Spotlight/mdfind scope on macOS
-
-**Preview**
-- Syntax-highlighted code and Markdown (Pygments)
-- Images, video thumbnails (ffmpeg), audio metadata (mutagen)
-- Archive contents, hex dump, git diff, PDF text
-- macOS Quick Look fallback, fullscreen viewer (F11)
-- "Ask AI" button sends preview content directly to the AI chat panel
-- Preview cache with 60 s TTL
-- Finder Comments + xattr browser in PropertiesDialog
-
-**VFS Backends**
-- Local, SFTP/SSH (jump host, tunnel), S3 (with object versioning), WebDAV
-- ZIP/TAR/7z/RAR archive browsing
-- ISO 9660 and macOS DMG virtual filesystems
-- Docker container filesystem browser
-- FISH protocol VFS; extfs-style Script VFS (RPM, DEB, ISO)
-- rsync backend for delta-transfer; cross-VFS streaming resume
-- Plugin-defined custom VFS backends
-
-**Automation & Scripting**
-- Python scripting engine (`BiomeContext` + `ScriptingEngine`) — automate any UI action
-- Keyboard macro recorder/player with persistent macro store
-- Watch rules — auto-actions triggered on folder events
-- IPC: Unix socket server + REST API (Bearer token, EventBus dispatch)
-
-**AI Integration**
-- Multi-model chat: Claude, OpenAI, Ollama, CLI backends (Claude Code, Codex, OpenCode)
-- AI rename suggestions, context-aware file actions
-- Natural-language operations (Ctrl+Shift+N)
-- AI commit message suggestion from staged diff
-- Metadata-based renaming using EXIF/MP3 fields via AI
-- AI shell command detection
-
-**Themes & Appearance**
-- TOML token-based themes with inheritance
-- Color-blind safe theme (Okabe-Ito palette)
-- Glass/opacity effect, file-type coloring, active-pane highlight
-- Custom column visibility
-
-**Plugins**
-- 8 pluggy hookspecs: context menu, custom columns, archive formats, themes, and more
-- `entry_points` discovery + local drop-in plugins
-- Versioned plugin API
-- Plugin-defined custom columns and presigned URL generation
+The AI chat sends more: the folder path, the name under the cursor, your earlier messages and what you attach. The **AI ✨** button in the preview sends the text of the file. A CLI such as Claude Code may add its own context.
 
 <details>
-<summary>Plugin example</summary>
+<summary>What the illustration leaves out</summary>
 
-```python
-# ~/.config/biome-fm/plugins/my_plugin.py
-class Plugin:
-    BIOME_FM_API_VERSION = (1, 0)
-
-    def context_menu_actions(self, items, pane_id):
-        return [ActionSpec(label="Open in Obsidian", callback=lambda: ...)]
-```
-
-Or register via `pyproject.toml`:
-
-```toml
-[project.entry-points."biome_fm.plugins"]
-my_plugin = "my_plugin:Plugin"
-```
+- `F6` first asks for the destination, then shows the confirm dialog. Only the second one is drawn.
+- Before `F6`, you unmark the photo and mark the two PDFs.
+- The real table opens smaller and cuts long names until you widen its columns.
+- The real window has a menu bar, a command line, more columns and darker file colors. Paths are shortened to `~`.
 
 </details>
 
----
+## Know This Before You Use Real Files
 
-## Architecture
+Biome FM 0.36.0 is an early version. These points can cost you files:
 
-<details>
-<summary>Source tree</summary>
+- **No undo** for copy, move, rename or delete.
+- **Move with both panes in one folder.** `F6`, then **Overwrite** (preselected), deletes the file or folder for good. Both panes start in your home folder, so read the destination first.
+- **Move a folder onto one with the same name.** **Overwrite** deletes the old folder first, including files that exist only there. Choose **Skip** or **Rename**.
+- **Sync.** **Sync →** and **← Sync** overwrite files of a different size at once, newer ones too. With **Delete files not in source** ticked, they also delete for good without asking.
+- **Extract Here**, **Compress** and **New File** overwrite an existing file of the same name without asking.
+- **Built-in editor (`F4`).** Saving rewrites the file as UTF-8 text and resets its permissions. Do not save binary files or scripts with it.
+- **Duplicate finder.** **Delete Duplicates** deletes every match but the first for good, without asking. A symlink counts as a match, so it can keep the link and delete the real file.
+- **Delete.** The forward `Delete` key (`Fn`+`Delete` on a Mac laptop) uses the system trash without asking. `F8` and `Shift+Delete` ask, then delete for good.
 
-```
-src/biome_fm/
-├── models/        # VFS router, FileItem, DirectoryModel
-├── presenters/    # Qt-free MVP logic
-├── views/         # Passive PySide6 widgets (signals only)
-├── commands/      # Command pattern — execute() only
-├── operations/    # Async queue (ThreadPool + cancel tokens)
-├── preview/       # Provider protocol + renderer registry
-├── plugins/       # pluggy hookspecs + entry_point discovery
-├── ai/            # AIProvider protocol + concrete providers
-├── ipc/           # Unix socket server + REST API (Bearer token)
-├── scripting/     # BiomeContext + ScriptingEngine (Python automation)
-├── cli/           # CLI installer (configure/doctor)
-└── themes/        # TOML color token resolution
-```
+These parts are limited or broken:
 
-</details>
+- **SFTP** does not connect: it rejects every host.
+- **Copying a folder out of a ZIP** fails. Single files work.
+- **Image previews.** With `F3`, many JPEG photos show as hex code. `F11` opens the picture very small: press `→`, then `←` to enlarge it.
+- **Typing an operation as a sentence** (`Ctrl+Shift+N`) needs exact file names and an existing folder inside the current one. A pattern such as `*.pdf` does nothing, and no message appears.
+- **The AI chat only talks.** It cannot move, rename or delete files through Biome FM. A CLI such as Claude Code follows its own permissions.
 
-**Hybrid Supervising Controller (MVP variant).** Views are passive — they emit signals and render what they're given, holding zero business logic. Presenters subscribe to those signals, run all decisions, and push state back through a typed `Protocol` interface. Every file mutation is a `Command` subclass with `execute()`. The VFS layer (`VFSRouter`) dispatches transparently across local paths and archives so presenters never branch on location type.
+## When Another Tool Fits Better
 
-Full architecture: [`AI/architecture.md`](AI/architecture.md)
+Choose Biome FM if you want a two-pane file manager in Python that you can read and change, and a tick box for every name the AI suggests. The others, checked December 25, 2026, from their own pages:
 
----
-
-<!-- CHANGELOG_START -->
-## Recent Changes
-
-<details>
-<summary><strong>v0.36.0</strong> — 2026-09-03 — Architecture audit + undo/redo removed</summary>
-
-- **BREAKING:** Undo/Redo removed entirely — keyboard shortcuts, Edit-menu entries, and the presenter undo/redo API are gone; every mutation is `execute()`-only
-- 58 critical findings fixed across 11 batches: SFTP channel lifetime, VFS copy/move path resolution, store atomic writes, tab index shifts, app-lifecycle shutdown order
-- Preview providers now escape HTML-special characters; credential store clears plaintext only after keyring success
-- Plastic SCM: `timeout=None` for mutating ops, `-c=` flag for checkin/shelve, `poll()` added to presenter
-- Editor atomic save, terminal lifecycle cleanup, progress bars normalized to permille
-
-</details>
-
-<details>
-<summary><strong>v0.35.0</strong> — 2026-08-12 — Complete CI/CD pipeline</summary>
-
-- **ci.yml** — lint (ruff + mypy) + unit tests (Ubuntu/macOS/Windows) + integration tests (Qt offscreen) + `CI Pass` gate for branch protection
-- **release.yml** — automated GitHub Release on `v*` tag; preflight validation and CHANGELOG extraction; blocks release when CI has not passed for the commit
-- **nightly.yml** — daily full regression on 3 OS; CodeQL weekly security analysis; Dependabot for pip + Actions
-- Pre-commit hooks (ruff lint+format, pre-push version sync guard); PR/issue templates; Codecov integration
-- `scripts/sync_versions.py` atomic version bump; `scripts/release.sh` preflight validator
-
-</details>
-
-<details>
-<summary><strong>v0.34.0</strong> — 2026-07-25 — Plastic SCM plugin — full Unity Version Control integration</summary>
-
-- `PlasticPlugin` — `Ctrl+Shift+P` opens `PlasticWindow`; `on_navigate` detects `.plastic/` workspace; context-menu Diff/Undo/Checkin actions
-- `PlasticWindow` — 12-page sidebar: Pending Changes, Changesets, Branches, Labels, Shelves, Reviews, Xlinks, Admin, Branch DAG, Workspaces/Repos, Triggers, Git Sync
-- All cm ops off main thread via `ThreadPoolExecutor(1)` + `SimpleQueue`; `PlasticPresenter` Qt-free
-- Commit graph (`GraphDelegate`), inline diff panel, CS master-detail, branch tree with prefix grouping
-- `cs_log_files()` for cloud/Unity compatibility; three-way merge viewer; side-by-side diff
-
-</details>
-
-<details>
-<summary><strong>v0.33.0</strong> — 2026-07-25 — Editor, menus, highlights, AI, bug fixes</summary>
-
-- F4 opens built-in `EditorDialog`; Shift+F4 opens external editor; unsaved-changes guard on close
-- Highlight rule expansion; `expand_rules()` handles comma-separated patterns
-- `KeyError 'info'` in PanelManager fixed; `PreventContextMenu` stops spurious toolbar RMB popup
-- AI shell command detection; menubar and shortcut cleanups
-
-</details>
-
-<details>
-<summary><strong>v0.32.0</strong> — 2026-07-24 — Security, performance, and architectural fixes</summary>
-
-- Shell injection hardened; Zip Slip protection; API keys moved to `CredentialStore`
-- Chunked async dir loading; AI calls off main thread; bounded thread pool
-- VFS Protocol split into `ReadableVFS` + `WritableVFS`; `atomic_write_json` for all stores
-- Dead code purge (~2900 LOC); `run_git()` centralized; session auto-save
-
-</details>
-
-Full history: [CHANGELOG.md](CHANGELOG.md)
-<!-- CHANGELOG_END -->
-
----
+- Choose [Double Commander](https://github.com/doublecmd/doublecmd) for ready-made packages on Windows, Linux and macOS, and for Total Commander plugins.
+- Choose [XeFM](https://github.com/crftwr/xefm) for a Python two-pane file manager with an agent that acts on files after your OK.
+- Choose [AI File Sorter](https://github.com/hyperfield/ai-file-sorter) to sort a messy folder with AI, with dry run and undo.
 
 ## Documentation
 
-| Resource | Description |
-|----------|-------------|
-| [`AI/architecture.md`](AI/architecture.md) | Technical architecture, VFS router, MVP pattern, threading model |
-| [`docs/`](docs/) | User-facing guides: keyboard shortcuts, plugin authoring, AI setup |
-| [`.claude/skills/`](.claude/skills/) | Development patterns for contributors (PySide6, TDD, VFS) |
-| [`CHANGELOG.md`](CHANGELOG.md) | Full release history |
-
----
-
-## FAQ
-
-<details>
-<summary>Is this Total Commander for Mac?</summary>
-
-Inspired by Total Commander and Midnight Commander — dual-pane, keyboard-driven, archive browsing. The difference: native cross-platform look via PySide6 and an optional AI layer for rename suggestions, natural-language ops, and file summaries.
-
-</details>
-
-<details>
-<summary>Does it work without AI / an API key?</summary>
-
-Yes. The default provider is `NoOpProvider` — all AI features are hidden when no provider is configured. Everything else works fully offline.
-
-</details>
-
-<details>
-<summary>Can I write plugins?</summary>
-
-Yes. biome-fm uses [pluggy](https://pluggy.readthedocs.io/) hooks. Drop a `.py` file in `~/.config/biome-fm/plugins/` or register via `entry_points` in your package. See `docs/` for a walkthrough.
-
-</details>
-
-<details>
-<summary>How does it handle 100k+ files?</summary>
-
-Directory scanning uses `scandir-rs` (Rust) with a Python fallback. The file list uses `QAbstractItemModel` with lazy loading and uniform row heights — Qt never measures rows it hasn't painted.
-
-</details>
-
----
+[Keyboard shortcuts](docs/keyboard-shortcuts.md) · [Changelog](CHANGELOG.md) · [Write a plugin in Python](AI/plugins.md) · [Maintainer guide](AI/README.md)
 
 ## Contributing
 
-Bug reports and PRs welcome. Please open an issue before large changes. See [`CLAUDE.md`](CLAUDE.md) for the dev workflow and agent conventions.
+Bug reports and pull requests are welcome. Open an [issue](https://github.com/german-krasnikov/biome-fm/issues) before a large change.
 
----
+To run from source, clone the repository, then use `uv sync --extra dev` and `uv run biome-fm`. The [maintainer guide](AI/README.md) has the test commands and the code map.
+
+## More from Biome
+
+| Repository | What it does |
+|---|---|
+| [unity-biome-mcp](https://github.com/german-krasnikov/unity-biome-mcp) | Edit and playtest an open Unity project from an AI client, a terminal or a chat in the editor |
+| [biome-godot-mcp](https://github.com/german-krasnikov/biome-godot-mcp) | Inspect and edit an open Godot .NET scene from a terminal |
+| [biome-cocos-mcp](https://github.com/german-krasnikov/biome-cocos-mcp) | Edit Cocos Creator scenes and assets from an MCP client or a terminal |
+| [biome-html](https://github.com/german-krasnikov/biome-html) | Play the browser games built with these engines |
+| [biome-mcp](https://github.com/german-krasnikov/biome-mcp) | The Python framework under these servers |
 
 ## License
 
-[MIT](LICENSE) — Built by [German Krasnikov](https://github.com/german-krasnikov)
+MIT, declared in [`pyproject.toml`](pyproject.toml). The repository has no LICENSE file yet.
