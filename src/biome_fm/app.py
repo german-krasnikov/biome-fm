@@ -11,7 +11,6 @@ from pathlib import Path
 
 from biome_fm.ai.provider import make_providers
 from biome_fm.commands.git_stage import GitStageCmd, GitUnstageCmd
-from biome_fm.commands.new_file_cmd import NewFileCmd
 from biome_fm.commands.registry import CommandEntry, CommandRegistry
 from biome_fm.commands.trash_cmd import TrashCmd
 from biome_fm.config import load_config, migrate_keys_to_keyring, save_config
@@ -1154,11 +1153,9 @@ def create_app() -> MainWindow:
             manager.mkdir(name.strip())
 
     def _ask_new_file() -> None:
-        name, ok = QInputDialog.getText(window, "New File", "File name:")
-        if ok and name.strip():
-            path = _active().current_path / name.strip()
-            NewFileCmd(path).execute()
-            manager._refresh_both()
+        from biome_fm.views.new_file_dialog import ask_new_file
+        ask_new_file(_active().current_path, window)
+        manager._refresh_both()
 
     def _ask_rename() -> None:
         item = _active().current_item()
@@ -1303,11 +1300,13 @@ def create_app() -> MainWindow:
                     n = name.strip()
                     if not n.endswith(".zip"):
                         n += ".zip"
-                    manager.compress(items, _active().current_path / n)
+                    from biome_fm.views.archive_dialogs import compress_with_question
+                    compress_with_question(manager, items, _active().current_path / n, window)
             elif action == "extract":
                 item = _active().current_item()
                 if item:
-                    manager.extract(item)
+                    from biome_fm.views.archive_dialogs import extract_with_question
+                    extract_with_question(manager, item, window)
             elif action == "batch_rename":
                 marked = _active().marked_items
                 if len(marked) >= 2:
@@ -2114,16 +2113,7 @@ def create_app() -> MainWindow:
         from biome_fm.views.duplicate_panel import DuplicateFinderDialog
         root = _active().current_path
         dlg = DuplicateFinderDialog(root, parent=window)
-
-        def _delete(paths: list) -> None:
-            for p in paths:
-                try:
-                    Path(p).unlink()
-                except OSError:
-                    pass
-            _active().refresh()
-
-        dlg.delete_requested.connect(_delete)
+        dlg.files_trashed.connect(manager._refresh_both)
         dlg.show()
 
     window.find_duplicates_requested.connect(_open_dup_finder)
@@ -2206,31 +2196,29 @@ def create_app() -> MainWindow:
 
     def _open_sync_dialog() -> None:
         from biome_fm.presenters.compare_presenter import ComparePresenter
-        from biome_fm.presenters.sync_presenter import preview_sync
+        from biome_fm.presenters.sync_presenter import preview_sync, run_sync
         from biome_fm.views.sync_dialog import SyncDialog
+        # The panes can move on while the dialog is open.
+        left_root, right_root = left_tabs.current_path, right_tabs.current_path
+
+        def _compare() -> list:
+            return ComparePresenter(vfs.listdir(left_root), vfs.listdir(right_root)).compare()
+
         try:
-            left_items = vfs.listdir(left_tabs.current_path)
-            right_items = vfs.listdir(right_tabs.current_path)
+            entries = _compare()
         except OSError:
             return
-        entries = ComparePresenter(left_items, right_items).compare()
-        dlg = SyncDialog(entries, left_tabs.current_path, right_tabs.current_path, parent=window)
+        dlg = SyncDialog(entries, left_root, right_root, parent=window)
 
         def _on_sync(checked_entries, direction, mirror: bool = False) -> None:
-            ops = preview_sync(
-                checked_entries, direction,
-                left_tabs.current_path, right_tabs.current_path,
-                mirror=mirror,
-            )
-            for op in ops:
-                try:
-                    if op.action == "delete_orphan":
-                        vfs.delete(op.src)
-                    else:
-                        vfs.copy(op.src, op.dst / op.src.name)
-                except OSError:
-                    pass
+            ops = preview_sync(checked_entries, direction, left_root, right_root, mirror=mirror)
+            result = run_sync(ops, vfs)
             manager._refresh_both()
+            dlg.show_failures(result)
+            try:
+                dlg.set_entries(_compare())
+            except OSError:
+                dlg.accept()
 
         dlg.sync_requested.connect(_on_sync)
         dlg.show()

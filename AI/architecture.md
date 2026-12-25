@@ -92,7 +92,8 @@ Reachable modules also hold uncalled members, for example `ProgressArchiveCmd`, 
 - Presenters do not import Qt, except `SearchCoordinator`, which opens `views/search_dialog.py`.
 - Views import model types. `DirectoryModel` and `models/volume_watcher.py` are Qt classes inside `models/`.
 - A command implements `execute()` and optionally `preview()`. There is no `undo`.
-- Only copy and move use the queue. Sync, the duplicate finder and Temp Files change files without a command.
+- Only copy and move use the queue. Sync, the duplicate finder and Temp Files work on the UI thread; of these, only the
+  move to the trash is a command.
 - Both panes use one `VFSRouter`.
 
 ## Failure behaviour
@@ -102,7 +103,7 @@ Reachable modules also hold uncalled members, for example `ProgressArchiveCmd`, 
 | `listdir` raises `OSError` | The pane returns to the previous folder and shows the error |
 | `listdir` raises anything else (missing SFTP or S3 library, SSH error) | The pane stays on "Loading..." (`drain_nav` handles `OSError` only) |
 | Copy or move fails in the queue | The progress dialog shows the error; finished items stay |
-| Delete, mkdir, rename, compress or extract fails | They run on the UI thread and the error escapes to Qt. `_run` publishes `OperationFinished` for `OSError` only, and only successes are shown, so you see nothing. Compress and Extract raise `RuntimeError`, so the status bar keeps counting a running operation |
+| Delete, mkdir, rename, compress or extract fails | They run on the UI thread and the error escapes to Qt. `_run` publishes `OperationFinished` with the error, but only successes are shown, so you see nothing. Compress and Extract show a message (`views/archive_dialogs.py`) |
 | A plugin hook raises | Logged; the app continues. A crashing `before_file_operation` allows the operation |
 | One shutdown step raises | Logged; the other steps still run (`_on_close`) |
 | Quit while the queue is busy | A question dialog first |

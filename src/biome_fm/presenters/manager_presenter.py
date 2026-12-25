@@ -23,7 +23,7 @@ from biome_fm.event_bus import (
     ShowHiddenToggled,
     SyncBrowsingToggled,
 )
-from biome_fm.models.conflict_resolver import ConflictResolver
+from biome_fm.models.conflict_resolver import ConflictAction, ConflictResolver
 from biome_fm.models.file_item import FileItem
 from biome_fm.models.vfs import VFSProtocol
 from biome_fm.operations.task import OpConflict, OpProgress
@@ -342,7 +342,9 @@ class ManagerPresenter:
         pairs = [(p, p.parent / n) for p, n in renames]
         self._run(MultiRenameCmd(pairs, self._vfs), f"Rename {len(renames)} item(s)")
 
-    def pack_to_other_panel(self, items: list[FileItem], fmt: str = "zip") -> None:
+    def pack_to_other_panel(
+        self, items: list[FileItem], fmt: str = "zip", overwrite: bool = False
+    ) -> None:
         """Pack items to an archive placed in the opposite pane's directory."""
         sources = [i.path for i in items if i.name != ".."]
         if not sources:
@@ -351,23 +353,25 @@ class ManagerPresenter:
         dest_dir = self._target().current_path
         archive_path = dest_dir / f"{stem}.{fmt}"
         from biome_fm.commands.archive_cmd import ArchiveCmd
-        self._run(ArchiveCmd(sources, archive_path, fmt), f"Pack to {fmt}",
+        self._run(ArchiveCmd(sources, archive_path, fmt, overwrite=overwrite), f"Pack to {fmt}",
                   _OpSpec("compress", dst=archive_path, sources=sources))
 
-    def compress(self, items: list[FileItem], archive_path: Path) -> None:
+    def compress(self, items: list[FileItem], archive_path: Path, overwrite: bool = False) -> None:
         from biome_fm.commands.archive_cmd import ArchiveCmd
         sources = [i.path for i in items]
         self._run(
-            ArchiveCmd(sources, archive_path),
+            ArchiveCmd(sources, archive_path, overwrite=overwrite),
             "Compress",
             _OpSpec("compress", dst=archive_path, sources=sources),
         )
 
-    def extract(self, item: FileItem) -> None:
+    def extract(
+        self, item: FileItem, on_conflict: ConflictAction = ConflictAction.CANCEL
+    ) -> None:
         from biome_fm.commands.archive_cmd import ExtractCmd
         dst = self._source().current_path
         self._run(
-            ExtractCmd(item.path, dst),
+            ExtractCmd(item.path, dst, on_conflict),
             "Extract",
             _OpSpec("extract", src=item.path, dst=dst),
         )
@@ -384,6 +388,6 @@ class ManagerPresenter:
             if self._plugins and spec:
                 for src in spec.sources if spec.sources else [spec.src]:
                     self._plugins.on_file_operation(op=spec.op, src=src, dst=spec.dst)
-        except OSError as e:
+        except Exception as e:  # every started operation must finish, or the counter goes wrong
             self._publish(OperationFinished(desc, False, str(e)))
             raise

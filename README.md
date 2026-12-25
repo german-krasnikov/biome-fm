@@ -125,16 +125,13 @@ Biome FM 0.36.0 is an early version. These points can cost you files:
 - **No undo** for copy, move, rename or delete.
 - **Installed before December 25, 2026?** Run the install command again. The release v0.36.0 deletes a file for good if you press `F6` with both panes in one folder and choose **Overwrite**.
 - **Move a folder onto one with the same name.** **Overwrite** (preselected) replaces the whole folder, so files that exist only in the old one are deleted. Choose **Skip** or **Rename**.
-- **Sync.** **Sync →** and **← Sync** overwrite files of a different size at once, newer ones too. With **Delete files not in source** ticked, they also delete for good without asking.
-- **Extract Here**, **Compress** and **New File** overwrite an existing file of the same name without asking.
-- **Built-in editor (`F4`).** Saving rewrites the file as UTF-8 text and resets its permissions. Do not save binary files or scripts with it.
-- **Duplicate finder.** **Delete Duplicates** deletes every match but the first for good, without asking. A symlink counts as a match, so it can keep the link and delete the real file.
+- **Sync.** **Sync →** and **← Sync** overwrite files of a different size, newer ones too. One question first tells you how many and names a few; press a **Preview** button to see all names. It does not look into folders that exist on both sides.
+- **Duplicate finder.** After one question, **Move Duplicates to Trash** moves every match but the first of all groups. You cannot pick single files, so check the list first.
 - **Delete.** The forward `Delete` key (`Fn`+`Delete` on a Mac laptop) uses the system trash without asking. `F8` and `Shift+Delete` ask, then delete for good.
 
 These parts are limited or broken:
 
 - **SFTP** does not connect: it rejects every host.
-- **Moving, renaming or deleting a ZIP or TAR file** fails with "read-only". Copying it works.
 - **Copying a folder out of a ZIP** fails. Single files work.
 - **Image previews.** With `F3`, many JPEG photos show as hex code. `F11` opens the picture very small: press `→`, then `←` to enlarge it.
 - **Typing an operation as a sentence** (`Ctrl+Shift+N`) needs exact file names and an existing folder inside the current one. A pattern such as `*.pdf` does nothing, and no message appears.

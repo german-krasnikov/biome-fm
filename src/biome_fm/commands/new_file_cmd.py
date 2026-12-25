@@ -7,14 +7,18 @@ from biome_fm.commands.base import Command
 
 
 class NewFileCmd(Command):
-    """Create a file at path with content."""
+    """Create a file at path with content. An existing file is refused."""
 
     def __init__(self, path: Path, content: bytes = b"") -> None:
         self._path = path
         self._content = content
 
     def execute(self) -> None:
-        self._path.write_bytes(self._content)
+        try:
+            with open(self._path, "xb") as fh:  # x: never empty an existing file
+                fh.write(self._content)
+        except FileExistsError:
+            raise FileExistsError(f"'{self._path.name}' already exists") from None
 
     @property
     def description(self) -> str:

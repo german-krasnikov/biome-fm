@@ -70,3 +70,65 @@ def test_delete_entries_skips_missing(tmp_path: Path):
     # doesn't exist — should not raise
     count = delete_entries([TempEntry(ghost, 0, 0.0)])
     assert count == 0
+
+
+# ── What counts as old, and links ────────────────────────────────────────────
+
+
+def _aged(path: Path, days: float) -> Path:
+    when = time.time() - days * 86400
+    os.utime(path, (when, when))
+    return path
+
+
+def test_a_folder_with_a_young_file_inside_is_not_old(tmp_path: Path):
+    from biome_fm.presenters.temp_presenter import TempEntry, old_entries
+
+    busy, idle = tmp_path / "busy", tmp_path / "idle"
+    for folder, days in ((busy, 1), (idle, 20)):
+        (folder / "sub").mkdir(parents=True)
+        (folder / "sub" / "f").write_text("x")
+        for path in (folder / "sub" / "f", folder / "sub", folder):
+            _aged(path, 20)
+        _aged(folder / "sub" / "f", days)
+    young = tmp_path / "young.txt"
+    young.write_text("x")
+    entries = [TempEntry(busy, 0, 20.0), TempEntry(idle, 0, 20.0), TempEntry(young, 1, 1.0)]
+    assert [e.path.name for e in old_entries(entries)] == ["idle"]
+
+
+def test_a_file_changed_after_the_list_was_made_is_not_old(tmp_path: Path):
+    from biome_fm.presenters.temp_presenter import TempEntry, old_entries
+
+    f = tmp_path / "f"
+    f.write_text("x")
+    assert old_entries([TempEntry(f, 1, 20.0)]) == []
+
+
+def test_delete_entries_removes_a_link_but_not_its_target(tmp_path: Path):
+    from biome_fm.presenters.temp_presenter import TempEntry, delete_entries
+
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "keep.txt").write_text("keep")
+    link = tmp_path / "link"
+    link.symlink_to(target, target_is_directory=True)
+    assert delete_entries([TempEntry(link, 0, 20.0)]) == 1
+    assert not link.is_symlink()
+    assert (target / "keep.txt").read_text() == "keep"
+
+
+def test_list_uses_the_age_of_a_link_not_of_its_target(tmp_path: Path):
+    from biome_fm.presenters.temp_presenter import list_temp_entries
+
+    old = tmp_path / "old"
+    old.write_text("x")
+    _aged(old, 20)
+    folder = tmp_path / "tmp"
+    folder.mkdir()
+    (folder / "link").symlink_to(old)
+    (folder / "broken").symlink_to(tmp_path / "missing")
+    with patch("tempfile.gettempdir", return_value=str(folder)):
+        ages = {e.path.name: e.age_days for e in list_temp_entries()}
+    assert sorted(ages) == ["broken", "link"]
+    assert ages["link"] < 1

@@ -90,3 +90,155 @@ def test_gz_not_treated_as_archive(tmp_path: Path) -> None:
     items = router.listdir(tmp_path)
     assert any(i.name == "page.1.gz" for i in items)
     assert len(router._cache) == 0
+
+
+# ── Different backends, and the archive file itself ──────────────────────────
+
+
+class _Remote:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    def listdir(self, path): return []
+    def stat(self, path): ...
+    def read_bytes(self, path): return b""
+    def exists(self, path): return False
+    def copy(self, src, dst): self.calls.append(("copy", src, dst))
+    def move(self, src, dst): self.calls.append(("move", src, dst))
+    def delete(self, path): self.calls.append(("delete", path))
+    def mkdir(self, path): ...
+
+
+@pytest.fixture
+def remotes() -> tuple[VFSRouter, _Remote, _Remote]:
+    router = VFSRouter()
+    one, two = _Remote(), _Remote()
+    router._remote = {"sftp://u@one:": one, "sftp://u@two:": two}
+    return router, one, two
+
+
+@pytest.mark.parametrize("op", ["copy", "move"])
+def test_local_to_remote_is_refused(remotes, tmp_path: Path, op: str) -> None:
+    router, one, _ = remotes
+    src = tmp_path / "a.txt"
+    src.write_text("data")
+    target = tmp_path / "data"  # the path part of the URL is a local path as well
+    target.mkdir()
+    with pytest.raises(OSError, match="different file systems"):
+        getattr(router, op)(src, Path(f"sftp://u@one{target}/a.txt"))
+    assert src.read_text() == "data"
+    assert list(target.iterdir()) == []
+    assert one.calls == []
+
+
+@pytest.mark.parametrize("op", ["copy", "move"])
+def test_remote_to_another_backend_is_refused(remotes, tmp_path: Path, op: str) -> None:
+    router, one, two = remotes
+    for dst in (tmp_path / "a.txt", Path("sftp://u@two/a.txt")):
+        with pytest.raises(OSError, match="different file systems"):
+            getattr(router, op)(Path("sftp://u@one/a.txt"), dst)
+    assert one.calls == two.calls == []
+
+
+@pytest.mark.parametrize("op", ["copy", "move"])
+def test_inside_one_remote_server_still_works(remotes, op: str) -> None:
+    router, one, _ = remotes
+    getattr(router, op)(Path("sftp://u@one/a.txt"), Path("sftp://u@one/b.txt"))
+    assert one.calls == [(op, Path("/a.txt"), Path("/b.txt"))]
+
+
+def test_extraction_to_a_remote_folder_is_refused(
+    remotes, zip_archive: Path, tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.chdir(tmp_path)  # the old code created a folder named "sftp:" here
+    router, _, _ = remotes
+    with pytest.raises(OSError, match="different file systems"):
+        router.copy(zip_archive / "inside.txt", Path("sftp://u@one/x.txt"))
+
+
+def test_archive_file_can_be_moved_renamed_and_deleted(zip_archive: Path, tmp_path: Path) -> None:
+    from biome_fm.commands.rename_cmd import RenameCmd
+
+    data = zip_archive.read_bytes()
+    router = VFSRouter()
+    router.listdir(zip_archive)  # opened before: the archive backend is cached
+    RenameCmd(zip_archive, "new.zip", router).execute()
+    folder = tmp_path / "folder"
+    folder.mkdir()
+    router.move(tmp_path / "new.zip", folder / "new.zip")
+    assert (folder / "new.zip").read_bytes() == data
+    router.copy(folder / "new.zip", tmp_path / "copy.zip")
+    assert (tmp_path / "copy.zip").read_bytes() == data
+    router.delete(folder / "new.zip")
+    assert list(folder.iterdir()) == []
+
+
+def test_an_existing_archive_file_is_not_replaced_by_a_rename(zip_archive: Path, tmp_path: Path) -> None:
+    from biome_fm.commands.rename_cmd import RenameCmd
+
+    data = zip_archive.read_bytes()
+    other = tmp_path / "other.txt"
+    other.write_text("other")
+    with pytest.raises(FileExistsError):
+        RenameCmd(other, zip_archive.name, VFSRouter()).execute()
+    assert zip_archive.read_bytes() == data
+    assert other.read_text() == "other"
+
+
+def test_paths_inside_an_archive_stay_read_only(zip_archive: Path, tmp_path: Path) -> None:
+    from biome_fm.models.vfs import VFSReadOnlyError
+
+    data = zip_archive.read_bytes()
+    router = VFSRouter()
+    src = tmp_path / "a.txt"
+    src.write_text("data")
+    for action in (
+        lambda: router.delete(zip_archive / "inside.txt"),
+        lambda: router.move(zip_archive / "inside.txt", tmp_path / "x.txt"),
+        lambda: router.move(src, zip_archive / "x.txt"),
+        lambda: router.copy(src, zip_archive / "x.txt"),
+    ):
+        with pytest.raises(VFSReadOnlyError):
+            action()
+    assert src.read_text() == "data"
+    assert zip_archive.read_bytes() == data
+
+
+def test_reading_an_archive_file_still_opens_the_archive(zip_archive: Path) -> None:
+    router = VFSRouter()
+    assert router.listdir(zip_archive)
+    assert router.read_bytes(zip_archive / "inside.txt") == b"content"
+    with router.open_file(zip_archive / "sub" / "child.txt") as f:
+        assert f.read() == b"nested"
+
+
+# ── Plugin backends: provide_vfs may return a new object per call ────────────
+
+
+@pytest.mark.parametrize("op", ["copy", "move"])
+def test_inside_one_plugin_backend_works_with_a_new_object_per_call(tmp_path: Path, op: str) -> None:
+    calls: list[tuple] = []
+
+    class Backend(_Remote):
+        def __init__(self) -> None:
+            self.calls = calls
+
+    class Other(_Remote):
+        def __init__(self) -> None:
+            self.calls = calls
+
+    class Plugins:
+        def provide_vfs(self, path: str):
+            return Backend() if path.startswith("one:") else Other() if path.startswith("two:") else None
+
+        def extra_archive_extensions(self) -> list:
+            return []
+
+    router = VFSRouter(plugin_manager=Plugins())
+    src, dst = Path("one:/a.txt"), Path("one:/b.txt")
+    getattr(router, op)(src, dst)
+    assert calls == [(op, src, dst)]
+    for elsewhere in (Path("two:/a.txt"), tmp_path / "a.txt"):
+        with pytest.raises(OSError, match="different file systems"):
+            getattr(router, op)(src, elsewhere)
+    assert len(calls) == 1

@@ -21,6 +21,12 @@ from biome_fm.presenters.editor_presenter import EditorPresenter
 from biome_fm.views.editor_highlighter import PygmentsHighlighter
 
 
+class _TextEdit(QPlainTextEdit):
+    def toPlainText(self) -> str:
+        """The original turns non-breaking spaces into spaces, which would change the file."""
+        return self.document().toRawText().replace("\u2029", "\n")
+
+
 class _FindBar(QWidget):
     def __init__(self, editor: QPlainTextEdit, parent: QWidget) -> None:
         super().__init__(parent)
@@ -95,12 +101,16 @@ class _FindBar(QWidget):
             self._editor.find(term, QTextDocument.FindFlag.FindBackward)
 
     def _replace_one(self) -> None:
+        if self._editor.isReadOnly():  # a cursor would still write
+            return
         c = self._editor.textCursor()
         if c.hasSelection() and c.selectedText().lower() == self._find_input.text().lower():
             c.insertText(self._repl_input.text())
         self._find_next()
 
     def _replace_all(self) -> None:
+        if self._editor.isReadOnly():
+            return
         text = self._editor.toPlainText()
         new_text = text.replace(self._find_input.text(), self._repl_input.text())
         if new_text != text:
@@ -121,18 +131,28 @@ class EditorDialog(QDialog):
         self.setWindowTitle(path.name)
         self.resize(900, 650)
 
-        self._editor = QPlainTextEdit()
-        self._editor.setPlainText(path.read_text(errors="replace") if path.exists() else "")
+        self._editor = _TextEdit()
+        self._presenter = EditorPresenter(self._editor, path)
+        self._presenter.load()
         self._editor.keyPressEvent = self._editor_key  # type: ignore[method-assign]
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        self._read_only_note = QLabel()
+        self._read_only_note.setTextFormat(Qt.TextFormat.PlainText)
+        self._read_only_note.setWordWrap(True)
+        self._read_only_note.setMargin(6)
+        self._read_only_note.hide()
+        layout.addWidget(self._read_only_note)
+        if self._presenter.read_only:
+            self._editor.setReadOnly(True)
+            self._read_only_note.setText(f"Read-only: {self._presenter.read_only}.")
+            self._read_only_note.show()
         layout.addWidget(self._editor)
 
         self._find_bar = _FindBar(self._editor, self)
         layout.addWidget(self._find_bar)
 
-        self._presenter = EditorPresenter(self._editor, path)
         self._highlighter = PygmentsHighlighter(self._editor.document(), path.name)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -161,9 +181,29 @@ class EditorDialog(QDialog):
         else:
             QPlainTextEdit.keyPressEvent(self._editor, event)
 
-    def _save(self) -> None:
-        self._presenter.save()
+    def _save(self) -> bool:
+        """Return False if nothing was saved."""
+        if self._presenter.read_only:
+            return False
+        try:
+            if self._presenter.changed_on_disk() and not self._confirm_overwrite():
+                return False
+            self._presenter.save()
+        except (OSError, UnicodeError) as exc:
+            QMessageBox.critical(self, "Save", f"'{self._path.name}' was not saved.\n\n{exc}")
+            return False
         self.saved.emit(self._path)
+        return True
+
+    def _confirm_overwrite(self) -> bool:
+        reply = QMessageBox.question(
+            self,
+            "File Changed",
+            f"'{self._path.name}' was changed on disk after you opened it. Overwrite it?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return reply == QMessageBox.StandardButton.Yes
 
     def _confirm_discard(self) -> bool:
         if not self._presenter.is_modified():
@@ -177,7 +217,7 @@ class EditorDialog(QDialog):
             | QMessageBox.StandardButton.Cancel,
         )
         if reply == QMessageBox.StandardButton.Save:
-            self._save()
+            return self._save()
         return reply != QMessageBox.StandardButton.Cancel
 
     def reject(self) -> None:

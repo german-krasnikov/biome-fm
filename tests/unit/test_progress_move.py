@@ -2,6 +2,7 @@
 import os
 import shutil
 import threading
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -499,3 +500,28 @@ def test_a_second_run_asks_again(tmp_path):
     cmd.execute()
     assert len(asked) == 2
     assert (dst / "a.txt").read_text() == "new"
+
+
+# ── Remote panes and archive files ───────────────────────────────────────────
+
+
+def test_a_move_to_a_remote_folder_is_refused_without_a_connection(tmp_path, monkeypatch):
+    from biome_fm.models.vfs_router import VFSRouter
+
+    monkeypatch.chdir(tmp_path)
+    src = _write(tmp_path / "a.txt", "data")
+    with pytest.raises(OSError, match="between a local and a remote folder"):
+        _move([src], Path("sftp://u@host/dir"), vfs=VFSRouter())
+    assert _names(tmp_path) == ["a.txt"]
+
+
+def test_an_archive_file_is_moved_and_can_replace_an_old_one(tmp_path):
+    from biome_fm.models.vfs_router import VFSRouter
+
+    src = _write(tmp_path / "a.zip", "new")
+    dst = tmp_path / "dst"
+    _write(dst / "a.zip", "old")
+    _move([src], dst, vfs=VFSRouter())
+    assert _names(dst) == ["a.zip"]
+    assert (dst / "a.zip").read_text() == "new"
+    assert not src.exists()

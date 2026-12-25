@@ -6,8 +6,14 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QTableWidget, QTableWidgetItem
 
+from biome_fm.models.vfs_router import is_remote_path
 from biome_fm.presenters.compare_presenter import CompareEntry, CompareStatus
-from biome_fm.presenters.sync_presenter import preview_sync
+from biome_fm.presenters.sync_presenter import (
+    SyncResult,
+    folders_overlap,
+    preview_sync,
+    sync_question,
+)
 from biome_fm.qt import (
     QCheckBox,
     QColor,
@@ -16,11 +22,13 @@ from biome_fm.qt import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QMessageBox,
     QPushButton,
     Qt,
     QVBoxLayout,
     Signal,
 )
+from biome_fm.utils.format import shorten_list
 
 _STATUS_LABEL = {
     CompareStatus.EQUAL: "Equal",
@@ -87,7 +95,10 @@ class SyncDialog(QDialog):
         mirror_row = QHBoxLayout()
         self._mirror_chk = QCheckBox("Delete files not in source (mirror)")
         mirror_row.addWidget(self._mirror_chk)
-        self._mirror_warning = QLabel("⚠ Orphan files in destination will be permanently deleted")
+        warning = "⚠ Items that exist only in the destination go to the trash"
+        if is_remote_path(self._left_root) or is_remote_path(self._right_root):
+            warning += ". On a remote server they are deleted for good"
+        self._mirror_warning = QLabel(warning)
         self._mirror_warning.setStyleSheet("color: #e53935;")
         self._mirror_warning.setVisible(False)
         mirror_row.addWidget(self._mirror_warning)
@@ -158,6 +169,18 @@ class SyncDialog(QDialog):
         vl.addWidget(ok)
         dlg.exec()
 
+    def set_entries(self, entries: list[CompareEntry]) -> None:
+        """Show a new comparison. What the user unticked stays unticked."""
+        ticked = self._checked_entries()
+        unticked = {
+            e.name for e in self._entries if e.status != CompareStatus.EQUAL and e not in ticked
+        }
+        self._entries = entries
+        self._populate()
+        for row, entry in enumerate(entries):
+            if entry.name in unticked:
+                self._table.item(row, 0).setCheckState(Qt.CheckState.Unchecked)
+
     def _populate(self) -> None:
         self._table.setRowCount(len(self._entries))
         for row, entry in enumerate(self._entries):
@@ -190,9 +213,36 @@ class SyncDialog(QDialog):
         return result
 
     def _emit(self, direction: str) -> None:
+        if folders_overlap(self._left_root, self._right_root):
+            QMessageBox.warning(
+                self, "Synchronize",
+                "Nothing was synchronized: both sides show the same folder, "
+                "or one folder lies inside the other.",
+            )
+            return
         excl = self._exclude_patterns()
         entries = [
             e for e in self._checked_entries()
             if not excl or not any(fnmatch.fnmatch(e.name, p) for p in excl)
         ]
-        self.sync_requested.emit(entries, direction, self._mirror_chk.isChecked())
+        mirror = self._mirror_chk.isChecked()
+        ops = preview_sync(entries, direction, self._left_root, self._right_root, mirror=mirror)
+        if not ops:
+            QMessageBox.information(self, "Synchronize", "Nothing to do.")
+            return
+        if QMessageBox.question(
+            self, "Synchronize", f"{sync_question(ops)}\n\nContinue?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        ) == QMessageBox.StandardButton.Yes:
+            self.sync_requested.emit(entries, direction, mirror)
+
+    def show_failures(self, result: SyncResult) -> None:
+        if not result.failed:
+            return
+        n = len(result.failed)
+        text = f"{n} {'item was' if n == 1 else 'items were'} not synchronized completely:\n\n"
+        text += "\n".join(shorten_list(result.failed, 20))
+        if result.nothing_deleted:
+            text += "\n\nNothing was deleted, because not everything could be copied."
+        QMessageBox.warning(self, "Synchronize", text)

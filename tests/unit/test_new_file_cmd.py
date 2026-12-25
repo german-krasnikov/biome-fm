@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from biome_fm.commands.new_file_cmd import NewFileCmd
 
 
@@ -24,3 +26,19 @@ def test_execute_creates_file(tmp_path: Path) -> None:
     NewFileCmd(p, b"content").execute()
     assert p.exists()
     assert p.read_bytes() == b"content"
+
+
+def test_an_existing_file_is_refused_and_kept(tmp_path: Path) -> None:
+    p = tmp_path / "notes.txt"
+    p.write_text("precious")
+    with pytest.raises(FileExistsError, match=r"'notes\.txt' already exists"):
+        NewFileCmd(p).execute()
+    assert p.read_text() == "precious"
+
+
+def test_a_link_that_points_nowhere_is_refused(tmp_path: Path) -> None:
+    p = tmp_path / "link"
+    p.symlink_to(tmp_path / "missing")
+    with pytest.raises(FileExistsError):
+        NewFileCmd(p).execute()
+    assert not (tmp_path / "missing").exists()

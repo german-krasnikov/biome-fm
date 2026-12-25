@@ -22,6 +22,10 @@ _BUILTIN_EXTENSIONS: frozenset[str] = frozenset({"zip", "tar", "tar.gz", "tar.bz
 _URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+\-.]*:/")
 
 
+def is_remote_path(path: Path) -> bool:
+    return _URI_RE.match(str(path)) is not None
+
+
 class VFSRouter:
     """Selects VFS by path. Drop-in replacement for LocalVFS."""
 
@@ -55,6 +59,13 @@ class VFSRouter:
         if root not in self._cache:
             self._cache[root] = ArchiveVFS(root)
         return self._cache[root], path
+
+    def _resolve_entry(self, path: Path):
+        """Like _resolve, but an archive file is a plain local file: for changing the file itself."""
+        vfs, p = self._resolve(path)
+        if isinstance(vfs, ArchiveVFS) and vfs is self._cache.get(path):
+            return self._local, path
+        return vfs, p
 
     def _get_remote_vfs(self, raw_path: str) -> tuple[object, Path]:
         from biome_fm.utils.uri_parser import detect_scheme, parse_uri
@@ -156,14 +167,31 @@ class VFSRouter:
         if not isinstance(vfs, WritableVFS):
             raise VFSReadOnlyError(f"VFS for {path} is read-only")
 
+    def _resolve_dest(self, dst: Path, vfs: object) -> Path:
+        """Resolve dst for a write by vfs. Refuse a dst that belongs to another backend."""
+        dst_vfs, q = self._resolve_entry(dst)
+        if isinstance(dst_vfs, ArchiveVFS):
+            raise VFSReadOnlyError(f"Cannot write to '{dst}': archives are read-only")
+        if dst_vfs is not vfs and not self._same_plugin_backend(vfs, dst_vfs):
+            raise OSError(
+                f"Cannot write to '{dst}': copying or moving between different "
+                "file systems (local, remote) is not supported here"
+            )
+        return q
+
+    def _same_plugin_backend(self, a: object, b: object) -> bool:
+        """provide_vfs may return a new object per call. It gets full paths, so the type is enough."""
+        with self._remote_lock:
+            own = [self._local, *self._remote.values()]
+        return type(a) is type(b) and not any(vfs is a or vfs is b for vfs in own)
+
     def copy(self, src: Path, dst: Path) -> None:
-        vfs, p = self._resolve(src)
+        vfs, p = self._resolve_entry(src)
         if isinstance(vfs, ArchiveVFS):
-            self._extract(vfs, p, dst)
+            self._extract(vfs, p, self._resolve_dest(dst, self._local))
             return
         self._require_writable(vfs, src)
-        _, q = self._resolve(dst)
-        vfs.copy(p, q)
+        vfs.copy(p, self._resolve_dest(dst, vfs))
 
     def _extract(self, vfs: ArchiveVFS, src: Path, dst: Path) -> None:
         try:
@@ -181,17 +209,16 @@ class VFSRouter:
                 dst.write_bytes(f.read())
 
     def move(self, src: Path, dst: Path) -> None:
-        vfs, p = self._resolve(src)
+        vfs, p = self._resolve_entry(src)
         self._require_writable(vfs, src)
-        _, q = self._resolve(dst)
-        vfs.move(p, q)
+        vfs.move(p, self._resolve_dest(dst, vfs))
         if _URI_RE.match(str(src)):
             self._rcache.invalidate(src.parent)
         if _URI_RE.match(str(dst)):
             self._rcache.invalidate(dst.parent)
 
     def delete(self, path: Path) -> None:
-        vfs, p = self._resolve(path)
+        vfs, p = self._resolve_entry(path)
         self._require_writable(vfs, path)
         vfs.delete(p)
         if _URI_RE.match(str(path)):

@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QLabel,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QTreeWidget,
@@ -16,12 +17,13 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from biome_fm.presenters.duplicate_presenter import DupGroup, find_duplicates
+from biome_fm.presenters.duplicate_presenter import DupGroup, find_duplicates, trash_duplicates
 from biome_fm.utils.format import format_size as _fmt
+from biome_fm.views.confirm_dialog import _format_paths
 
 
 class DuplicateFinderDialog(QDialog):
-    delete_requested = Signal(list)  # list[Path]
+    files_trashed = Signal()
 
     def __init__(self, root: Path, parent=None) -> None:
         super().__init__(parent)
@@ -29,12 +31,13 @@ class DuplicateFinderDialog(QDialog):
         self.resize(600, 400)
 
         self._status = QLabel("Scanning...")
+        self._status.setWordWrap(True)
         self._progress = QProgressBar()
         self._progress.setRange(0, 0)  # indeterminate
         self._tree = QTreeWidget()
         self._tree.setHeaderLabels(["File", "Size"])
         self._tree.setUniformRowHeights(True)
-        self._del_btn = QPushButton("Delete Duplicates (keep first)")
+        self._del_btn = QPushButton("Move Duplicates to Trash (keep first)")
         self._del_btn.setEnabled(False)
         self._del_btn.clicked.connect(self._on_delete)
 
@@ -80,12 +83,31 @@ class DuplicateFinderDialog(QDialog):
             self._tree.addTopLevelItem(root_item)
             root_item.setExpanded(True)
             total += len(g.paths) - 1
-        self._status.setText(f"{len(groups)} groups, {total} deletable files")
+        self._status.setText(
+            f"{len(groups)} groups, {total} deletable files. Not searched: empty files, links, "
+            "version-control folders (.git, .hg, .svn) and macOS packages (such as .app)"
+        )
         self._del_btn.setEnabled(bool(groups))
 
     def _on_delete(self) -> None:
-        to_delete = [p for g in self._groups for p in g.paths[1:]]
-        self.delete_requested.emit(to_delete)
+        count = sum(len(g.paths) - 1 for g in self._groups)
+        size = sum((len(g.paths) - 1) * g.size for g in self._groups)
+        if QMessageBox.question(
+            self, "Duplicates",
+            f"Move {count} file{'s' if count != 1 else ''} ({_fmt(size)}) to the trash?\n"
+            "The first file of each group stays.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        ) != QMessageBox.StandardButton.Yes:
+            return
+        result = trash_duplicates(self._groups)
+        self.files_trashed.emit()
+        text = f"{len(result.moved)} of {count} moved to the trash."
+        if result.skipped:
+            text += "\n\nNot moved:\n" + "\n".join(_format_paths(result.skipped, 20))
+            QMessageBox.warning(self, "Duplicates", text)
+        else:
+            QMessageBox.information(self, "Duplicates", text)
         self.accept()
 
     def closeEvent(self, event) -> None:

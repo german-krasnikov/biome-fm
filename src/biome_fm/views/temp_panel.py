@@ -3,7 +3,12 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QTableWidget, QTableWidgetItem
 
-from biome_fm.presenters.temp_presenter import TempEntry, delete_entries, list_temp_entries
+from biome_fm.presenters.temp_presenter import (
+    TempEntry,
+    delete_entries,
+    list_temp_entries,
+    old_entries,
+)
 from biome_fm.qt import (
     QDialog,
     QHBoxLayout,
@@ -56,16 +61,28 @@ class TempPanel(QDialog):
             self._table.setItem(i, 2, QTableWidgetItem(f"{e.age_days:.1f}"))
 
     def _delete_old(self) -> None:
-        old = [e for e in self._entries if e.age_days > 7]
+        old = old_entries(self._entries)
+        if not old:
+            QMessageBox.information(self, "Temp Files", "Nothing here is older than 7 days.")
+            return
+        noun = "entry" if len(old) == 1 else "entries"
+        if QMessageBox.question(
+            self, "Temp Files",
+            f"Delete {len(old)} {noun} older than 7 days for good?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) != QMessageBox.StandardButton.Yes:
+            return
         n = delete_entries(old)
         self._refresh()
         self.deleted.emit(n)
 
     def _delete_all(self) -> None:
-        if (
-            QMessageBox.question(self, "Confirm", "Delete all temp files?")
-            != QMessageBox.StandardButton.Yes
-        ):
+        if QMessageBox.question(
+            self, "Confirm", "Delete all temp files?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        ) != QMessageBox.StandardButton.Yes:
             return
         n = delete_entries(self._entries)
         self._refresh()

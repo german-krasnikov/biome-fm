@@ -318,3 +318,19 @@ def test_run_calls_execute_directly(setup):
     mgr._run(_Cmd(), "test-op")
     assert executed
     assert finished
+
+
+@pytest.mark.parametrize("error", [OSError, RuntimeError, ValueError])
+def test_run_publishes_the_end_of_every_failed_operation(setup, error):
+    """A start without an end would leave the status bar counting a running operation."""
+    mgr, bus = setup[0], setup[6]
+
+    class _Failing:
+        def execute(self) -> None:
+            raise error("broken")
+
+    finished: list[OperationFinished] = []
+    bus.subscribe(OperationFinished, finished.append)
+    with pytest.raises(error, match="broken"):
+        mgr._run(_Failing(), "test-op")
+    assert [(ev.success, ev.error) for ev in finished] == [(False, "broken")]

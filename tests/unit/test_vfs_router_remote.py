@@ -100,12 +100,12 @@ class TestResolvedPathDelegation:
             def mkdir(self, p): ...
         return FakeRemote()
 
-    def test_router_copy_delegates_resolved_path(self, tmp_path):
+    def test_router_copy_delegates_resolved_path(self):
         calls: list = []
         router = VFSRouter()
         router._remote["sftp://u@h:"] = self._make_fake_remote(calls)
-        router.copy(Path("sftp://u@h/a.txt"), tmp_path / "b.txt")
-        assert calls[0][1] == Path("/a.txt")  # resolved path, not raw URI
+        router.copy(Path("sftp://u@h/a.txt"), Path("sftp://u@h/b.txt"))
+        assert calls[0][1:] == (Path("/a.txt"), Path("/b.txt"))  # resolved paths, not raw URIs
 
     def test_router_move_delegates_resolved_path(self):
         calls: list = []

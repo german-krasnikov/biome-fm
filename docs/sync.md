@@ -8,7 +8,7 @@ panes are open). The left pane is the source; the right pane is the destination.
 | Mode | Behaviour |
 |------|-----------|
 | **Copy newer** (default) | Copies files where source is newer or destination is missing |
-| **Mirror** | Makes destination an exact copy — files absent from source are deleted |
+| **Mirror** | Also removes listed items that are absent from source: they go to the trash (on a remote server they are deleted for good). Only the top level is compared: folders with the same name on both sides are not looked into, so the result is not an exact copy |
 | **Dry run** | Preview only: shows what would change without touching anything |
 
 Always run a dry run first when using Mirror mode.

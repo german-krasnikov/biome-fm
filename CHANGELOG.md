@@ -12,7 +12,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Overwrite during a move deletes the old version only after the new one has arrived. If the move fails, the old version comes back. If it fails halfway, both versions stay and the old one gets a free name such as `proj_1`.
 - Overwrite is refused when it would remove an item you are moving: `proj/proj` over the outer `proj`, two selected items with one name, a folder that holds another selected item, or a link over the file it points to.
 - A folder is not moved into itself, and an item is not moved out of a read-only folder. Before, the second case copied the item, emptied the original and then failed.
-- A link that points nowhere counts as an existing file: a move asks before it replaces one, and automatic names skip it.
+- A link that points nowhere counts as an existing file: a copy or move asks before it replaces one, and automatic names skip it.
+- Overwrite during a copy keeps the old file until the new one is complete, also inside merged folders. Cancel, an error or a failed checksum no longer damages it, and no `.biome_bak_*.tmp` files stay behind.
+- Copying or moving to a remote folder, or into an archive, stops with a message. Before, it could create local folders with the name of the remote one and put the files there.
+- ZIP and TAR files can be moved, renamed and deleted like other files.
+
+**Sync**
+- Sync asks once before it starts: how many items it copies, how many existing and newer files it replaces, how many it deletes, with up to five names of the newer and the deleted ones. Deleted files go to the trash; on a remote server they are deleted for good.
+- If a copy fails, the old file stays, nothing is deleted, and a message names up to 20 items that failed. A new folder with a dead link inside is copied without it, and the message says so.
+- Sync refuses two folders that are the same or lie inside each other.
+- Sync uses the two folders it compared, even if you open other folders while the dialog is open.
+
+**Duplicate finder**
+- It asks first, moves files to the trash instead of deleting them for good, and compares each file with the kept one once more before that. Links no longer count as copies, so it cannot keep a link and delete the real file.
+- It ignores empty files and does not look into version-control folders (`.git`, `.hg`, `.svn`) and macOS packages such as `.app`.
+
+**Built-in editor**
+- `F4` keeps encoding, line ends, non-breaking spaces, permissions and links when it saves. Files that are not UTF-8 or UTF-16 text open read-only.
+- It asks before it overwrites a file that changed on disk, and a failed save shows a message and keeps your text open.
+
+**New File, Compress, Extract Here, Temp Files**
+- New File refuses a name that is taken. Before, it emptied the existing file.
+- Compress asks before it replaces an archive, a failure keeps the old archive, and an archive no longer packs itself. Empty folders are kept. Two selected items with the same name are refused.
+- Extract Here asks before it replaces files: Replace, Skip or Cancel. A damaged archive leaves nothing behind, a locked file does not stop the others, and errors are shown.
+- "Delete >7 days" in Temp Files asks first, and skips folders that contain something newer. The question of "Delete All" now has No as its default.
+- The status bar no longer keeps counting a running operation after a failed Compress or Extract Here.
 
 ## [v0.36.0] — 2026-09-03
 

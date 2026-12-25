@@ -13,6 +13,7 @@ from pathlib import Path
 from biome_fm.commands.base import Command
 from biome_fm.models.conflict_resolver import ConflictAction, ConflictResolver, auto_rename
 from biome_fm.models.vfs import VFSProtocol
+from biome_fm.models.vfs_router import is_remote_path
 from biome_fm.operations.task import Cancelled
 
 
@@ -195,6 +196,11 @@ class ProgressMoveCmd(Command):
 
     def _check_source(self, src: Path) -> None:
         """Refuse before anything is touched. Remote sources do not exist locally and pass."""
+        if is_remote_path(src) != is_remote_path(self._dest_dir):
+            raise OSError(
+                f"Cannot move '{src.name}' to '{self._dest_dir}': "
+                "moving between a local and a remote folder is not supported"
+            )
         if src.is_dir() and not src.is_symlink() and _is_inside(self._dest_dir, src):
             raise OSError(f"Cannot move '{src.name}' into itself")
         if os.path.lexists(src) and not os.access(src.parent, os.W_OK):

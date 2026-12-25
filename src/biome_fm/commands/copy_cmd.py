@@ -4,8 +4,8 @@ from __future__ import annotations
 import os
 import re
 import shutil
-import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from biome_fm.commands.base import Command
@@ -16,7 +16,9 @@ from biome_fm.models.conflict_resolver import (
     auto_rename,
 )
 from biome_fm.models.vfs import VFSProtocol
+from biome_fm.models.vfs_router import is_remote_path
 from biome_fm.operations.task import Cancelled
+from biome_fm.utils.replace_file import replace_when_complete
 
 _ILLEGAL = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 _RESERVED = re.compile(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$', re.IGNORECASE)
@@ -31,6 +33,14 @@ def _check_filename_safety(name: str) -> str | None:
         sanitized = '_' + sanitized
         changed = True
     return sanitized if changed else None
+
+
+def _refuse_non_local(folder: Path) -> None:
+    """Copies are written with local file calls, which would create local folders for a remote path."""
+    if is_remote_path(folder):
+        raise OSError(f"Cannot copy to '{folder}': writing to a remote folder is not supported")
+    if any(p.is_file() for p in (folder, *folder.parents)):
+        raise OSError(f"Cannot copy to '{folder}': archives are read-only")
 
 
 class CopyCmd(Command):
@@ -84,24 +94,21 @@ class ProgressCopyCmd(Command):
         self._verify = verify
         self._pause = pause
         self._src_vfs = src_vfs
-        self._backups: dict[Path, Path] = {}  # dst -> temp backup; only for overwrites
         self._pre_existed_dirs: dict[Path, bool] = {}  # dst dir -> pre-existed before execute()
 
-    def _save_backup(self, dst: Path) -> Path:
-        """Copy dst to a sibling temp file on the same filesystem (atomic rename on restore)."""
-        fd, tmp = tempfile.mkstemp(dir=dst.parent, prefix=".biome_bak_", suffix=".tmp")
-        os.close(fd)
-        try:
-            shutil.copy2(dst, tmp)
-        except Exception:
-            Path(tmp).unlink(missing_ok=True)
-            raise
-        return Path(tmp)
+    @contextmanager
+    def _writing(self, dst: Path, offset: int = 0) -> Iterator[Path]:
+        """Yield the path to write to: dst if it is new or continued, else a file that replaces it."""
+        if offset or not os.path.lexists(dst):
+            yield dst
+            return
+        if dst.is_dir():
+            raise IsADirectoryError(f"Cannot overwrite '{dst.name}': it is a folder")
+        with replace_when_complete(dst) as tmp:
+            yield tmp
 
     def execute(self) -> None:
-        for bak in self._backups.values():
-            bak.unlink(missing_ok=True)
-        self._backups.clear()
+        _refuse_non_local(self._dest_dir)
         self._pre_existed_dirs.clear()
         total = len(self._sources)
         for i, src in enumerate(self._sources):
@@ -109,7 +116,7 @@ class ProgressCopyCmd(Command):
                 raise Cancelled()
             dst = self._dest_dir / src.name
             force_overwrite = False
-            if dst.exists() and self._resolver is not None:
+            if os.path.lexists(dst) and self._resolver is not None:
                 action = self._resolver.ask(src, dst)
                 if action in (ConflictAction.SKIP, ConflictAction.SKIP_ALL):
                     continue
@@ -129,20 +136,7 @@ class ProgressCopyCmd(Command):
                         shutil.rmtree(dst, ignore_errors=True)
                     raise
             elif src.is_file():
-                backup = None
-                if force_overwrite and dst.exists():
-                    backup = self._save_backup(dst)
-                    self._backups[dst] = backup
-                try:
-                    self._copy_file(src, dst, i, total, force_overwrite=force_overwrite)
-                except Exception:
-                    if backup is not None:
-                        try:
-                            shutil.move(str(backup), str(dst))
-                        except Exception:
-                            pass
-                        self._backups.pop(dst, None)
-                    raise
+                self._copy_file(src, dst, i, total, force_overwrite=force_overwrite)
             elif self._src_vfs is not None:
                 # Cross-VFS: read from src_vfs, write locally
                 self._copy_cross_vfs(src, dst, i, total, force_overwrite)
@@ -157,7 +151,8 @@ class ProgressCopyCmd(Command):
                     try:
                         self._copy_archive_dir(src, dst)
                     except Exception:
-                        shutil.rmtree(dst, ignore_errors=True)
+                        if not pre_existed:
+                            shutil.rmtree(dst, ignore_errors=True)
                         raise
                 else:
                     self._copy_archive_file(src, dst, i, total)
@@ -189,7 +184,6 @@ class ProgressCopyCmd(Command):
                 self._copy_archive_file(item.path, dst / item.name)
 
     def _copy_cross_vfs(self, src: Path, dst: Path, files_done: int = 0, files_total: int = 0, force_overwrite: bool = False) -> None:
-        import os
         dst.parent.mkdir(parents=True, exist_ok=True)
         offset = 0
         if not force_overwrite and dst.exists() and hasattr(self._src_vfs, "open_read") and hasattr(self._src_vfs, "stat"):
@@ -200,44 +194,54 @@ class ProgressCopyCmd(Command):
                     offset = local_size
             except Exception:
                 pass
-        if hasattr(self._src_vfs, "open_read"):
-            mode = "ab" if offset else "wb"
-            done = offset
-            with self._src_vfs.open_read(src, offset=offset) as fin, open(dst, mode) as fout:
-                while data := fin.read(self._chunk):
-                    if self._cancel.is_set():
-                        raise Cancelled()
-                    fout.write(data)
-                    done += len(data)
-                    self._report(files_done, files_total, done, 0, src.name)
-        else:
-            raw = self._src_vfs.read_bytes(src)  # type: ignore[union-attr]
-            if self._cancel.is_set():
-                raise Cancelled()
-            dst.write_bytes(raw)
-            done = len(raw)
-        if hasattr(self._src_vfs, "stat"):
-            try:
-                fi = self._src_vfs.stat(src)
-                if fi.modified:
-                    os.utime(dst, (fi.modified, fi.modified))
-            except Exception:
-                pass
+        with self._writing(dst, offset) as out:
+            if hasattr(self._src_vfs, "open_read"):
+                mode = "ab" if offset else "wb"
+                done = offset
+                with self._src_vfs.open_read(src, offset=offset) as fin, open(out, mode) as fout:
+                    while data := fin.read(self._chunk):
+                        if self._cancel.is_set():
+                            raise Cancelled()
+                        fout.write(data)
+                        done += len(data)
+                        self._report(files_done, files_total, done, 0, src.name)
+            else:
+                raw = self._src_vfs.read_bytes(src)  # type: ignore[union-attr]
+                if self._cancel.is_set():
+                    raise Cancelled()
+                out.write_bytes(raw)
+                done = len(raw)
+            self._keep_mode(dst, out)
+            if hasattr(self._src_vfs, "stat"):
+                try:
+                    fi = self._src_vfs.stat(src)
+                    if fi.modified:
+                        os.utime(out, (fi.modified, fi.modified))
+                except Exception:
+                    pass
         self._report(files_done + 1, files_total, done, done, src.name)
 
     def _copy_archive_file(self, src: Path, dst: Path, files_done: int = 0, files_total: int = 0) -> None:
         dst.parent.mkdir(parents=True, exist_ok=True)
         done = 0
-        with self._vfs.open_file(src) as fin, open(dst, "wb") as fout:
-            while data := fin.read(self._chunk):
-                self._wait_if_paused(fout, dst)
-                if self._cancel.is_set():
-                    fout.close()
-                    dst.unlink(missing_ok=True)
-                    raise Cancelled()
-                fout.write(data)
-                done += len(data)
-                self._report(files_done, files_total, done, 0, src.name)
+        with self._writing(dst) as out:
+            with self._vfs.open_file(src) as fin, open(out, "wb") as fout:
+                while data := fin.read(self._chunk):
+                    self._wait_if_paused(fout, out)
+                    if self._cancel.is_set():
+                        fout.close()
+                        out.unlink(missing_ok=True)
+                        raise Cancelled()
+                    fout.write(data)
+                    done += len(data)
+                    self._report(files_done, files_total, done, 0, src.name)
+            self._keep_mode(dst, out)
+
+    @staticmethod
+    def _keep_mode(dst: Path, out: Path) -> None:
+        """A source without permissions of its own does not change those of the file it replaces."""
+        if out != dst and dst.exists():
+            shutil.copymode(dst, out)
 
     def _copy_file(
         self, src: Path, dst: Path,
@@ -251,7 +255,6 @@ class ProgressCopyCmd(Command):
             pass
         size = src.stat().st_size
         offset = 0
-        mode = "wb"
         if (
             not force_overwrite
             and dst.exists()
@@ -259,24 +262,27 @@ class ProgressCopyCmd(Command):
             and dst.stat().st_mtime >= src.stat().st_mtime
         ):
             offset = dst_size
-            mode = "ab"
         done = offset
-        with open(src, "rb") as fin, open(dst, mode) as fout:
-            if offset:
-                fin.seek(offset)
-            while data := fin.read(self._chunk):
-                self._wait_if_paused(fout, dst)
-                if self._cancel.is_set():
-                    fout.close()
-                    dst.unlink(missing_ok=True)
-                    raise Cancelled()
-                fout.write(data)
-                done += len(data)
-                self._report(files_done, files_total, done, size, src.name)
-        shutil.copystat(src, dst)
+        with self._writing(dst, offset) as out:
+            with open(src, "rb") as fin, open(out, "ab" if offset else "wb") as fout:
+                if offset:
+                    fin.seek(offset)
+                while data := fin.read(self._chunk):
+                    self._wait_if_paused(fout, out)
+                    if self._cancel.is_set():
+                        fout.close()
+                        if offset:
+                            os.truncate(out, offset)  # keep the part that was there before
+                        else:
+                            out.unlink(missing_ok=True)
+                        raise Cancelled()
+                    fout.write(data)
+                    done += len(data)
+                    self._report(files_done, files_total, done, size, src.name)
+            shutil.copystat(src, out)
+            if self._verify:
+                self._verify_file(src, out)
         self._report(files_done + 1, files_total, size, size, src.name)
-        if self._verify:
-            self._verify_file(src, dst)
 
     def _wait_if_paused(self, fout: object, dst: Path) -> None:
         if self._pause is None:
