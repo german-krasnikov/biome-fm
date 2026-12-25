@@ -14,10 +14,10 @@ Illustration with a prepared AI reply. Your model may suggest other names. [See 
 
 You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the right Python for you. The first install downloads about 450 MB, mostly Qt. You do not need an AI account.
 
-**1. Install.** Biome FM is not on PyPI, so install the tagged release from GitHub:
+**1. Install.** Biome FM is not on PyPI, so install this tested commit from GitHub:
 
 ```sh
-uv tool install git+https://github.com/german-krasnikov/biome-fm@v0.36.0
+uv tool install git+https://github.com/german-krasnikov/biome-fm@ccf881bd3d
 ```
 
 **2. Make a practice folder and start.** There is [no undo](#know-this-before-you-use-real-files), so do not begin with real files. In a macOS or Linux shell:
@@ -67,7 +67,7 @@ AI is optional, and most routes need one extra package. Pick your row:
 We tested these routes with simulated replies, not with the live services. For an Anthropic key, reinstall like this:
 
 ```sh
-uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@v0.36.0
+uv tool install --with anthropic git+https://github.com/german-krasnikov/biome-fm@ccf881bd3d
 ```
 
 To keep several providers, name them all in one command: `--with anthropic --with openai`. Then choose one in the AI panel (`F10`).
@@ -123,6 +123,7 @@ The AI chat sends more: the folder path, the name under the cursor, your earlier
 Biome FM 0.36.0 is an early version. These points can cost you files:
 
 - **No undo** for copy, move, rename or delete.
+- **Installed before December 25, 2026?** Run the install command again. The release v0.36.0 deletes a file for good if you press `F6` with both panes in one folder and choose **Overwrite**.
 - **Move a folder onto one with the same name.** **Overwrite** (preselected) replaces the whole folder, so files that exist only in the old one are deleted. Choose **Skip** or **Rename**.
 - **Sync.** **Sync →** and **← Sync** overwrite files of a different size at once, newer ones too. With **Delete files not in source** ticked, they also delete for good without asking.
 - **Extract Here**, **Compress** and **New File** overwrite an existing file of the same name without asking.
