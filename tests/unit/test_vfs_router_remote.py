@@ -135,7 +135,7 @@ class TestRemoteListdirItemPaths:
             items = router.listdir(Path("sftp://u@host/data"))
 
         for item in items:
-            assert _URI_RE.match(str(item.path)), f"missing URI prefix: {item.path}"
+            assert _URI_RE.match(str(item.path).replace("\\", "/")), f"missing URI prefix: {item.path}"
         # Navigation re-routes to the same remote VFS, not local
         docs_path = items[0].path
         resolved_vfs, _ = router._resolve(docs_path)

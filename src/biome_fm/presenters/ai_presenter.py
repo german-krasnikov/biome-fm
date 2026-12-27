@@ -266,7 +266,7 @@ class AIPresenter:
     def _build_system(self) -> str:
         parts = ["You are a concise file manager assistant."]
         if self._cwd:
-            parts.append(f"Current directory: {self._cwd}.")
+            parts.append(f"Current directory: {self._cwd.as_posix()}.")
         if self._selected:
             names = ", ".join(i.name for i in self._selected[:10])
             parts.append(f"Selected files: {names}.")

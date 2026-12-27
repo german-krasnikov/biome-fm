@@ -39,7 +39,8 @@ def path_segments(path: Path) -> list[tuple[str, Path]]:
     result = []
     for i, part in enumerate(parts):
         full = Path(*parts[: i + 1]) if i > 0 else Path(parts[0])
-        result.append((part, full))
+        label = "/" if part in ("\\", "/") else part
+        result.append((label, full))
     return result
 
 

@@ -318,7 +318,7 @@ class DirectoryModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.ToolTipRole:
             if item.name == "..":
                 return ""
-            parts = [str(item.path)]
+            parts = [item.path.as_posix()]
             if not item.is_dir and item.modified:
                 dt = datetime.datetime.fromtimestamp(item.modified)
                 parts.append(f"Modified: {dt.strftime('%Y-%m-%d %H:%M')}")

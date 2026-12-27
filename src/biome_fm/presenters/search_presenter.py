@@ -44,7 +44,7 @@ def system_index_search(query: str, root: Path | None = None) -> list[Path]:
     if sys.platform == "darwin":
         cmd = ["mdfind", "-name", query]
         if root:
-            cmd += ["-onlyin", str(root)]
+            cmd += ["-onlyin", root.as_posix()]
     else:
         cmd = ["locate", "-i", f"*{query}*"]
     try:

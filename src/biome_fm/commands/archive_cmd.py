@@ -202,7 +202,7 @@ class Encrypted7zCmd(Command):
         if bin7z is None:
             raise RuntimeError("7z binary not found. Install p7zip.")
         cmd = [bin7z, "a", "-p", "-mhe=on",
-               str(self._archive_path)] + [str(s) for s in self._sources]
+               self._archive_path.as_posix()] + [s.as_posix() for s in self._sources]
         try:
             result = subprocess.run(
                 cmd,

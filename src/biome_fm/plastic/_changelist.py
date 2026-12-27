@@ -36,7 +36,7 @@ def parse_changelist_status(output: str, cwd: Path) -> dict[str, list[PlasticIte
         if code not in _CODES:
             continue
         p = Path(path_str.strip())
-        if not p.is_absolute():
+        if not (p.is_absolute() or path_str.startswith("/")):
             p = (cwd / p).resolve()
         result[current].append(PlasticItem(status=code, path=p))
     return result
@@ -54,8 +54,8 @@ def delete_changelist(name: str, cwd: Path) -> None:
 
 
 def add_to_changelist(name: str, paths: list[Path], cwd: Path) -> None:
-    run_cm(["changelist", name, "add", *(str(p) for p in paths)], cwd=cwd)
+    run_cm(["changelist", name, "add", *(p.as_posix() for p in paths)], cwd=cwd)
 
 
 def remove_from_changelist(name: str, paths: list[Path], cwd: Path) -> None:
-    run_cm(["changelist", name, "rm", *(str(p) for p in paths)], cwd=cwd)
+    run_cm(["changelist", name, "rm", *(p.as_posix() for p in paths)], cwd=cwd)

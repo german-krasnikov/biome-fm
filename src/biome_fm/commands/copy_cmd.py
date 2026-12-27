@@ -60,7 +60,7 @@ class CopyCmd(Command):
         return f"Copy {n} item{'s' if n != 1 else ''}"
 
     def preview(self) -> list[str]:
-        return [f"Copy {s.name}  →  {self._dest_dir / s.name}" for s in self._sources]
+        return [f"Copy {s.name}  →  {(self._dest_dir / s.name).as_posix()}" for s in self._sources]
 
 
 class ProgressCopyCmd(Command):

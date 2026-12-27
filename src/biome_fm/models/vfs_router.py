@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 _BUILTIN_EXTENSIONS: frozenset[str] = frozenset({"zip", "tar", "tar.gz", "tar.bz2", "tar.xz"})
 # Detects URI-like strings. Path("sftp://host/p") → "sftp:/host/p" on POSIX, so
 # we match single-slash form too (one-colon-slash is enough).
-_URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+\-.]*:/")
+_URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+\-.]+:/")
 
 
 def is_remote_path(path: Path) -> bool:

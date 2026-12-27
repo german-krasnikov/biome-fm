@@ -37,7 +37,7 @@ def parse_nl_operation(text: str, cwd: Path, provider: object) -> NLOperation | 
         return None
 
     prompt = (
-        f"Current directory: {cwd}\n"
+        f"Current directory: {cwd.as_posix()}\n"
         f"Command: {text}\n\n"
         "Parse into the JSON schema from the system prompt."
     )

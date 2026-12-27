@@ -86,7 +86,7 @@ class RcloneVFS:
 
     def copy(self, src: Path, dst: Path) -> None:
         subprocess.check_call(
-            ["rclone", "copyto", str(src), self._rclone_path(dst)]
+            ["rclone", "copyto", src.as_posix(), self._rclone_path(dst)]
         )
 
     def delete(self, path: Path) -> None:
