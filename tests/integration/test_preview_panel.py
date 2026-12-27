@@ -56,8 +56,7 @@ def test_set_visible_hides(qtbot):
     qtbot.addWidget(panel)
     panel.show()
     panel.set_visible(False)
-    qtbot.wait(250)  # wait for animation
-    assert not panel.isVisible()
+    qtbot.waitUntil(lambda: not panel.isVisible())  # hidden when the animation ends
 
 
 def test_show_markdown_result(qtbot):
