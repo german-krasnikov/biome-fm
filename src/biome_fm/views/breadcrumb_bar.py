@@ -143,7 +143,7 @@ class _SegmentButton(QToolButton):
                 and (event.pos() - self._drag_start).manhattanLength()
                 >= QApplication.startDragDistance()):
             drag = QDrag(self)
-            drag.setMimeData(make_path_mime([str(self._path)]))
+            drag.setMimeData(make_path_mime([self._path.as_posix()]))
             self._drag_start = None
             drag.exec(Qt.DropAction.CopyAction)
             return
@@ -168,10 +168,10 @@ class _SegmentButton(QToolButton):
 
     def contextMenuEvent(self, event) -> None:
         menu = QMenu(self.window())
-        menu.addAction("Copy Path", lambda: QApplication.clipboard().setText(str(self._path)))
+        menu.addAction("Copy Path", lambda: QApplication.clipboard().setText(self._path.as_posix()))
         menu.addAction(
             "Copy Name",
-            lambda: QApplication.clipboard().setText(self._path.name or str(self._path)),
+            lambda: QApplication.clipboard().setText(self._path.name or self._path.as_posix()),
         )
         if IS_MAC:
             menu.addAction("Show in Finder", lambda: reveal_in_finder(self._path))
@@ -334,7 +334,7 @@ class BreadcrumbBar(QWidget):
 
     def set_path(self, path: Path) -> None:
         self._crumb.set_path(path)
-        self._combo.lineEdit().setText(str(path))
+        self._combo.lineEdit().setText(path.as_posix())
         self._stack.setCurrentIndex(0)
         QTimer.singleShot(0, lambda: QTimer.singleShot(0, self._scroll_to_end))
 
@@ -342,7 +342,7 @@ class BreadcrumbBar(QWidget):
         self._combo.blockSignals(True)
         current = self._combo.lineEdit().text()
         self._combo.clear()
-        self._combo.addItems([str(p) for p in paths])
+        self._combo.addItems([p.as_posix() for p in paths])
         self._combo.lineEdit().setText(current)
         self._combo.blockSignals(False)
 

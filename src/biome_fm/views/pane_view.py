@@ -491,7 +491,7 @@ class _PaneTableView(QTableView):
             marked = pane._model.marks
             if marked:
                 paths = [
-                    str(item.path)
+                    item.path.as_posix()
                     for row in range(pane._model.rowCount())
                     if (item := pane._model.item_at(row)) and item.path in marked and item.name != ".."
                 ]
@@ -501,7 +501,7 @@ class _PaneTableView(QTableView):
                     src = pane._proxy.mapToSource(pane._proxy.index(proxy_row, 0))
                     item = pane._model.item_at(src.row())
                     if item and item.name != "..":
-                        paths.append(str(item.path))
+                        paths.append(item.path.as_posix())
         alt = bool(paths and QApplication.keyboardModifiers() & Qt.KeyboardModifier.AltModifier)
         return make_path_mime(paths, urls=not alt)
 

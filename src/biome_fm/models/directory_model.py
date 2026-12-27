@@ -342,7 +342,7 @@ class DirectoryModel(QAbstractTableModel):
         col = index.column()
         if col == COL_NAME:
             if item.is_symlink and item.symlink_target is not None:
-                return f"{item.name} → {item.symlink_target}"
+                return f"{item.name} \u2192 {item.symlink_target.as_posix()}"
             return item.name
         if col == COL_SIZE:
             if item.is_dir and item.path in self._dir_sizes:

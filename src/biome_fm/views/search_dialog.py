@@ -53,7 +53,7 @@ class SearchDialog(QDialog):
         self._store = store
 
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(f"Search in: {root}"))
+        layout.addWidget(QLabel(f"Search in: {root.as_posix()}"))
 
         if store is not None:
             self._tmpl_combo = QComboBox()
