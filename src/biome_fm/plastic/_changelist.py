@@ -36,7 +36,7 @@ def parse_changelist_status(output: str, cwd: Path) -> dict[str, list[PlasticIte
         if code not in _CODES:
             continue
         p = Path(path_str.strip())
-        if not p.is_absolute():
+        if not (p.is_absolute() or path_str.startswith("/")):
             p = (cwd / p).resolve()
         result[current].append(PlasticItem(status=code, path=p))
     return result

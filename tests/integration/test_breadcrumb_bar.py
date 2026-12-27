@@ -186,13 +186,13 @@ def test_segment_drag_mime_data(bar, qtbot):
     bar.set_path(Path("/foo/bar"))
     btn = next(b for b in bar.findChildren(_SegmentButton) if b.text() == "foo")
     from biome_fm.views.dnd_utils import make_path_mime
-    mime = make_path_mime([str(btn._path)])
+    mime = make_path_mime([btn._path.as_posix()])
     assert mime.hasUrls()
     assert mime.hasText()
-    assert mime.text() == str(Path("/foo"))
+    assert mime.text() == Path("/foo").as_posix()
     urls = mime.urls()
     assert len(urls) == 1
-    assert urls[0].toLocalFile() == str(Path("/foo"))
+    assert urls[0].toLocalFile() == Path("/foo").as_posix()
 
 
 def test_segment_has_drag_start(bar, qtbot):

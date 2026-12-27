@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 _BUILTIN_EXTENSIONS: frozenset[str] = frozenset({"zip", "tar", "tar.gz", "tar.bz2", "tar.xz"})
 # Detects URI-like strings. Path("sftp://host/p") → "sftp:/host/p" on POSIX, so
 # we match single-slash form too (one-colon-slash is enough).
-_URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+\-.]*:/")
+_URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+\-.]+:/")
 
 
 def is_remote_path(path: Path) -> bool:
-    return _URI_RE.match(str(path)) is not None
+    return _URI_RE.match(path.as_posix()) is not None
 
 
 class VFSRouter:
@@ -47,10 +47,10 @@ class VFSRouter:
 
     def _resolve(self, path: Path):
         if self._pm is not None:
-            plugin_vfs = self._pm.provide_vfs(path=str(path))
+            plugin_vfs = self._pm.provide_vfs(path=path.as_posix())
             if plugin_vfs:
                 return plugin_vfs, path
-        raw = str(path)
+        raw = path.as_posix()
         if _URI_RE.match(raw):
             return self._get_remote_vfs(raw)
         root = _find_archive_root(path, self._archive_extensions())

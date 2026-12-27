@@ -1,6 +1,7 @@
 """NewFileCmd — create a file with optional content."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from biome_fm.commands.base import Command
@@ -14,6 +15,8 @@ class NewFileCmd(Command):
         self._content = content
 
     def execute(self) -> None:
+        if os.path.lexists(self._path):
+            raise FileExistsError(f"'{self._path.name}' already exists")
         try:
             with open(self._path, "xb") as fh:  # x: never empty an existing file
                 fh.write(self._content)

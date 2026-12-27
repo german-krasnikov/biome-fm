@@ -18,7 +18,7 @@ class TestBookmarkNode:
 
     def test_dir_root_path_fallback(self):
         n = BookmarkNode(kind="dir", path=Path("/"))
-        assert display_label(n) == "/"
+        assert display_label(n) == str(Path("/"))
 
     def test_dir_empty_name_uses_path_name(self):
         n = BookmarkNode(kind="dir", path=Path("/tmp/work"), name="")

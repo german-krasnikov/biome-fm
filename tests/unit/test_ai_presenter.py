@@ -154,7 +154,7 @@ def test_set_context_in_system():
 
     assert provider.stream_calls, "chat_stream() was not called"
     _, system = provider.stream_calls[0]
-    assert "/home/user/docs" in system
+    assert str(Path("/home/user/docs")) in system
     assert "report.pdf" in system
 
 

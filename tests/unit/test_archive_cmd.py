@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import os
+import sys
 import tarfile
 import zipfile
 from pathlib import Path
@@ -308,7 +309,8 @@ def test_tar_modes_and_times_are_kept(tmp_path: Path) -> None:
     dest.mkdir()
     ExtractCmd(archive, dest).execute()
     st = (dest / "run.sh").stat()
-    assert st.st_mode & 0o777 == 0o755
+    if sys.platform != "win32":
+        assert st.st_mode & 0o777 == 0o755  # Unix file modes not preserved on Windows
     assert st.st_mtime == 1_000_000
 
 
@@ -344,7 +346,7 @@ def _tar_with_link(path: Path, target: str) -> Path:
 
 
 @pytest.mark.parametrize(("policy", "target"), [("OVERWRITE", "v2"), ("SKIP", "v1")])
-def test_a_link_to_a_folder_is_replaced_like_a_file(tmp_path: Path, policy, target) -> None:
+def test_a_link_to_a_folder_is_replaced_like_a_file(symlink_capable, tmp_path: Path, policy, target) -> None:
     from biome_fm.commands.archive_cmd import ExtractConflictError
     from biome_fm.models.conflict_resolver import ConflictAction
 
@@ -359,6 +361,22 @@ def test_a_link_to_a_folder_is_replaced_like_a_file(tmp_path: Path, policy, targ
     ExtractCmd(newer, dest, ConflictAction[policy]).execute()
     assert os.readlink(dest / "current") == target
     assert (dest / "v1" / "keep.txt").read_text() == "keep"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="os.replace cannot replace a link to a folder on Windows")
+def test_a_link_survives_when_its_replacement_fails(tmp_path: Path) -> None:
+    from biome_fm.models.conflict_resolver import ConflictAction
+
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    ExtractCmd(_tar_with_link(tmp_path / "1.tar", "v1"), dest).execute()
+    newer = ExtractCmd(_tar_with_link(tmp_path / "2.tar", "v2"), dest, ConflictAction.OVERWRITE)
+    with (
+        patch("biome_fm.commands.archive_cmd.os.replace", side_effect=PermissionError("locked")),
+        pytest.raises(OSError, match="current"),
+    ):
+        newer.execute()
+    assert os.readlink(dest / "current") == "v1"
 
 
 def test_a_folder_still_merges_through_a_link_inside_the_destination(tmp_path: Path) -> None:

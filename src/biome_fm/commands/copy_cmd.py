@@ -28,7 +28,7 @@ def _check_filename_safety(name: str) -> str | None:
     """Return sanitized name if *name* contains illegal chars or is a reserved Windows name, else None."""
     sanitized = _ILLEGAL.sub('_', name)
     changed = sanitized != name
-    stem = Path(sanitized).stem
+    stem = Path(sanitized).stem.rstrip(".")  # Python 3.12+ may keep trailing dot in stem
     if _RESERVED.match(stem):
         sanitized = '_' + sanitized
         changed = True

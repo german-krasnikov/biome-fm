@@ -33,7 +33,7 @@ class TestPaneView:
 
     def test_set_path_updates_path_bar(self, view):
         view.set_path(Path("/home/user"))
-        assert view._path_bar.lineEdit().text() == "/home/user"
+        assert view._path_bar.lineEdit().text() == str(Path("/home/user"))
 
     def test_show_error_displays_message(self, view):
         view.show_error("Permission denied")

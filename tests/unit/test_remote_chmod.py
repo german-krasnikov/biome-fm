@@ -1,6 +1,7 @@
 """Tests for remote chmod (F238)."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path, PurePosixPath
 from unittest.mock import MagicMock
 
@@ -40,6 +41,7 @@ class TestChmodCmdWithVFS:
         cmd.execute()
         assert vfs.chmod_calls == [(p, 0o755)]
 
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows does not support Unix file modes")
     def test_chmod_cmd_local_unchanged(self, tmp_path):
         """Without vfs param, falls back to os.chmod."""
         f = tmp_path / "test.txt"

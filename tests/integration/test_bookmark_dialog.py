@@ -151,7 +151,7 @@ def test_add_shows_folder_name_in_list(dialog, store, monkeypatch):
     dialog._on_add()
     for i in range(dialog._tree.topLevelItemCount()):
         item = dialog._tree.topLevelItem(i)
-        if item.data(0, _PATH_ROLE) == "/home/user/Documents":
+        if item.data(0, _PATH_ROLE) == str(Path("/home/user/Documents")):
             assert "Documents" in item.text(0)
             break
     else:
@@ -165,7 +165,7 @@ def test_dnd_shows_folder_name_in_list(dialog, store):
     dialog._handle_drop(mime)
     for i in range(dialog._tree.topLevelItemCount()):
         item = dialog._tree.topLevelItem(i)
-        if item.data(0, _PATH_ROLE) == "/home/user/Projects":
+        if item.data(0, _PATH_ROLE) == str(Path("/home/user/Projects")):
             assert "Projects" in item.text(0)
             break
     else:

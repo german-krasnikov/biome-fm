@@ -105,8 +105,8 @@ def test_add_to_changelist(tmp_path):
     assert args[0] == "changelist"
     assert args[1] == "sprint-1"
     assert "add" in args
-    assert "/repo/src/a.py" in args
-    assert "/repo/src/b.py" in args
+    assert str(Path("/repo/src/a.py")) in args
+    assert str(Path("/repo/src/b.py")) in args
 
 
 def test_remove_from_changelist(tmp_path):
@@ -115,7 +115,7 @@ def test_remove_from_changelist(tmp_path):
         remove_from_changelist("sprint-1", paths, tmp_path)
     args = mock.call_args[0][0]
     assert "rm" in args
-    assert "/repo/src/a.py" in args
+    assert str(Path("/repo/src/a.py")) in args
 
 
 # ── Presenter integration ──────────────────────────────────────────────────────

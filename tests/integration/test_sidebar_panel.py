@@ -34,7 +34,7 @@ def test_set_volumes(panel):
     assert vol.childCount() == 2
     t0 = vol.child(0).text(0)
     t1 = vol.child(1).text(0)
-    assert t0.startswith("/") and "free" in t0
+    assert t0.startswith(str(Path("/"))) and "free" in t0
     assert t1.startswith("USB") and "free" in t1
 
 

@@ -5,6 +5,7 @@ import lzma
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 import threading
 import zipfile
@@ -341,5 +342,7 @@ class ExtractCmd(Command):
         elif _is_real_folder(dst):
             return "folder with this name exists"
         elif self._on_conflict == ConflictAction.OVERWRITE:
+            if sys.platform == "win32" and dst.is_symlink():
+                dst.unlink()  # os.replace cannot replace a link to a folder there; elsewhere it is atomic
             os.replace(entry, dst)
         return ""

@@ -20,7 +20,7 @@ def test_share_files_calls_open_on_mac(monkeypatch):
     share_files([Path("/a"), Path("/b")])
     mock.assert_called_once()
     args = mock.call_args[0][0]
-    assert args == ["open", "--share", "/a", "/b"]
+    assert args == ["open", "--share", str(Path("/a")), str(Path("/b"))]
 
 
 def test_share_files_empty_list(monkeypatch):

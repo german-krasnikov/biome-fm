@@ -25,7 +25,7 @@ def test_tooltip_shows_path(qtbot) -> None:
     m = DirectoryModel()
     m.set_items([_file("report.pdf")])
     tip = _tooltip(m)
-    assert "/tmp/report.pdf" in tip
+    assert str(Path("/tmp") / "report.pdf") in tip
 
 
 def test_tooltip_shows_size(qtbot) -> None:

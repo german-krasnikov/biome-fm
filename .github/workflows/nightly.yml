@@ -27,9 +27,16 @@ jobs:
       - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d  # v6
         with:
           enable-cache: true
+          python-version: "3.13"
 
       - name: Install dev deps
-        run: uv sync --all-extras
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            uv sync --extra dev --extra ai --extra perf --extra glass
+          else
+            uv sync --extra dev --extra ai --extra perf
+          fi
 
       - name: Install Qt system libs (Linux only)
         if: runner.os == 'Linux'

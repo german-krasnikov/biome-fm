@@ -54,7 +54,7 @@ def test_data_columns():
     m = SearchResultsModel()
     m.append(_result("bar.py", "/home/user", 1024, 1700000000.0))
     assert m.data(m.index(0, 0)) == "bar.py"
-    assert m.data(m.index(0, 1)) == "/home/user"
+    assert m.data(m.index(0, 1)) == str(Path("/home/user"))
     assert m.data(m.index(0, 2)) == "1.0 KB"
     modified = m.data(m.index(0, 3))
     assert modified and len(modified) > 0
@@ -74,4 +74,4 @@ def test_tooltip_shows_full_path():
     m = SearchResultsModel()
     m.append(_result("foo.txt", "/home/user"))
     tooltip = m.data(m.index(0, 0), Qt.ItemDataRole.ToolTipRole)
-    assert "/home/user/foo.txt" in str(tooltip)
+    assert str(Path("/home/user/foo.txt")) in str(tooltip)

@@ -23,21 +23,21 @@ def test_default_preview():
 def test_preview_delete():
     paths = [Path("/a"), Path("/b")]
     cmd = DeleteCmd(paths, MagicMock())
-    assert cmd.preview() == ["Delete /a", "Delete /b"]
+    assert cmd.preview() == [f"Delete {Path('/a')}", f"Delete {Path('/b')}"]
 
 
 def test_preview_move():
     src = Path("/src/a.txt")
     dest = Path("/dest")
     cmd = MoveCmd([src], dest, MagicMock())
-    assert cmd.preview() == ["Move a.txt  →  /dest/a.txt"]
+    assert cmd.preview() == [f"Move a.txt  →  {Path('/dest/a.txt')}"]
 
 
 def test_preview_copy():
     src = Path("/src/a.txt")
     dest = Path("/dest")
     cmd = CopyCmd([src], dest, MagicMock())
-    assert cmd.preview() == ["Copy a.txt  →  /dest/a.txt"]
+    assert cmd.preview() == [f"Copy a.txt  →  {Path('/dest/a.txt')}"]
 
 
 # --- Qt dialog tests ---

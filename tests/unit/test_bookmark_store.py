@@ -81,7 +81,7 @@ def test_display_label_root_path_fallback(tmp_path):
     s = BookmarkStore(tmp_path / "bm.toml")
     p = Path("/")
     s.add(p)
-    assert s.display_label(p) == "/"
+    assert s.display_label(p) == str(Path("/"))
 
 
 def test_display_label_custom_name_wins(tmp_path):

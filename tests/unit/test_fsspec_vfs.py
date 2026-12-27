@@ -92,7 +92,7 @@ def test_copy_local_to_remote(vfs, tmp_path):
     src = tmp_path / "local.txt"
     src.write_text("data")
     fsvfs.copy(src, Path("bucket/remote.txt"))
-    fs.put.assert_called_once_with(str(src), "bucket/remote.txt")
+    fs.put.assert_called_once_with(src.as_posix(), "bucket/remote.txt")
 
 
 def test_copy_remote_to_local(vfs, tmp_path):
@@ -100,7 +100,7 @@ def test_copy_remote_to_local(vfs, tmp_path):
     fsvfs, fs = vfs
     dst = tmp_path / "out.txt"
     fsvfs.copy(Path("bucket/remote.txt"), dst)
-    fs.get.assert_called_once_with("bucket/remote.txt", str(dst))
+    fs.get.assert_called_once_with("bucket/remote.txt", dst.as_posix())
 
 
 def test_unsupported_protocol_raises():

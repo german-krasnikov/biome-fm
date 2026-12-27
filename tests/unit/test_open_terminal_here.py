@@ -18,7 +18,7 @@ def test_platform_macos_command():
         plat.open_terminal(Path("/Users/test/project"))
     args = mock_popen.call_args[0][0]
     assert args[:3] == ["open", "-a", "Terminal"]
-    assert args[3] == "/Users/test/project"
+    assert args[3] == str(Path("/Users/test/project"))
 
 
 def test_open_terminal_uses_parent_for_file():
@@ -31,4 +31,4 @@ def test_open_terminal_uses_parent_for_file():
     ):
         plat.open_terminal(Path("/Users/test/project/file.txt"))
     args = mock_popen.call_args[0][0]
-    assert args[3] == "/Users/test/project"
+    assert args[3] == str(Path("/Users/test/project"))

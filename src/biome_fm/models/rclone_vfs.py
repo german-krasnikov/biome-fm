@@ -50,7 +50,7 @@ class RcloneVFS:
 
     def _rclone_path(self, path: Path) -> str:
         """Combine remote name with path: 'gdrive:/subdir'"""
-        return self._remote + str(path)
+        return self._remote + path.as_posix()
 
     def listdir(self, path: Path) -> list[FileItem]:
         out = subprocess.check_output(
@@ -86,7 +86,7 @@ class RcloneVFS:
 
     def copy(self, src: Path, dst: Path) -> None:
         subprocess.check_call(
-            ["rclone", "copyto", str(src), self._rclone_path(dst)]
+            ["rclone", "copyto", src.as_posix(), self._rclone_path(dst)]
         )
 
     def delete(self, path: Path) -> None:

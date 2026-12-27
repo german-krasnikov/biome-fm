@@ -27,3 +27,7 @@ updates:
       day: monday
       time: "06:00"
     open-pull-requests-limit: 5
+    groups:
+      codeql:
+        patterns:
+          - "github/codeql-action*"

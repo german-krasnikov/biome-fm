@@ -18,7 +18,7 @@ def sign_url(path: Path, vfs: object, expiration: int = 3600) -> str | None:
     fs = getattr(vfs, "_fs", None)
     if fs is not None and hasattr(fs, "sign"):
         try:
-            return fs.sign(str(path), expiration=expiration)
+            return fs.sign(path.as_posix(), expiration=expiration)
         except Exception:
             return None
     if type(vfs).__name__ == "RcloneVFS":

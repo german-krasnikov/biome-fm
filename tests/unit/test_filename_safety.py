@@ -73,6 +73,7 @@ def test_clean_name_no_extension():
     assert _check_filename_safety("myfile") is None
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="colons in filenames are impossible on Windows")
 def test_copy_dir_checks_children(tmp_path):
     import threading
     from biome_fm.commands.copy_cmd import ProgressCopyCmd
