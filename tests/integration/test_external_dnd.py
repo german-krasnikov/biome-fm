@@ -42,8 +42,8 @@ class TestExternalDnDMime:
         mime = _mime_from_selection(pane)
         assert mime.hasUrls()
         url_paths = {u.toLocalFile() for u in mime.urls()}
-        assert str(Path("/tmp/a.txt")) in url_paths
-        assert str(Path("/tmp/b.py")) in url_paths
+        assert "/tmp/a.txt" in url_paths
+        assert "/tmp/b.py" in url_paths
 
     def test_urls_exclude_dotdot(self, pane):
         # '..' is not a real path — must not appear in URL list
@@ -56,7 +56,7 @@ class TestExternalDnDMime:
         mime = table.mimeData(table.selectedIndexes())
         url_paths = {u.toLocalFile() for u in mime.urls()}
         assert "/" not in url_paths
-        assert str(Path("/tmp/real.txt")) in url_paths
+        assert "/tmp/real.txt" in url_paths
 
     def test_has_text(self, pane):
         mime = _mime_from_selection(pane)
