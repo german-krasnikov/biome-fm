@@ -363,6 +363,22 @@ def test_a_link_to_a_folder_is_replaced_like_a_file(symlink_capable, tmp_path: P
     assert (dest / "v1" / "keep.txt").read_text() == "keep"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="os.replace cannot replace a link to a folder on Windows")
+def test_a_link_survives_when_its_replacement_fails(tmp_path: Path) -> None:
+    from biome_fm.models.conflict_resolver import ConflictAction
+
+    dest = tmp_path / "dest"
+    dest.mkdir()
+    ExtractCmd(_tar_with_link(tmp_path / "1.tar", "v1"), dest).execute()
+    newer = ExtractCmd(_tar_with_link(tmp_path / "2.tar", "v2"), dest, ConflictAction.OVERWRITE)
+    with (
+        patch("biome_fm.commands.archive_cmd.os.replace", side_effect=PermissionError("locked")),
+        pytest.raises(OSError, match="current"),
+    ):
+        newer.execute()
+    assert os.readlink(dest / "current") == "v1"
+
+
 def test_a_folder_still_merges_through_a_link_inside_the_destination(tmp_path: Path) -> None:
     dest = tmp_path / "dest"
     (dest / "real").mkdir(parents=True)

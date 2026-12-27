@@ -92,10 +92,11 @@ class LocalVFS:
             shutil.copytree(src, dst)
         else:
             try:
-                if os.path.samefile(src, dst):
-                    raise shutil.SameFileError(f"{src!r} and {dst!r} are the same file")
-            except FileNotFoundError:
-                pass  # dst does not exist yet — safe to copy
+                same = os.path.samefile(src, dst)
+            except OSError:
+                same = False  # no dst yet, or copy2 reports the real error
+            if same:
+                raise shutil.SameFileError(f"{src!r} and {dst!r} are the same file")
             shutil.copy2(src, dst)
 
     def move(self, src: Path, dst: Path, *, overwrite: bool = False) -> None:
