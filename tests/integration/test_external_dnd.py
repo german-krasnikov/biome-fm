@@ -42,8 +42,8 @@ class TestExternalDnDMime:
         mime = _mime_from_selection(pane)
         assert mime.hasUrls()
         url_paths = {u.toLocalFile() for u in mime.urls()}
-        assert "/tmp/a.txt" in url_paths
-        assert "/tmp/b.py" in url_paths
+        assert str(Path("/tmp/a.txt")) in url_paths
+        assert str(Path("/tmp/b.py")) in url_paths
 
     def test_urls_exclude_dotdot(self, pane):
         # '..' is not a real path — must not appear in URL list
@@ -56,14 +56,14 @@ class TestExternalDnDMime:
         mime = table.mimeData(table.selectedIndexes())
         url_paths = {u.toLocalFile() for u in mime.urls()}
         assert "/" not in url_paths
-        assert "/tmp/real.txt" in url_paths
+        assert str(Path("/tmp/real.txt")) in url_paths
 
     def test_has_text(self, pane):
         mime = _mime_from_selection(pane)
         assert mime.hasText()
         text = mime.text()
-        assert "/tmp/a.txt" in text
-        assert "/tmp/b.py" in text
+        assert str(Path("/tmp/a.txt")) in text
+        assert str(Path("/tmp/b.py")) in text
 
     def test_text_paths_newline_separated(self, pane):
         pane.set_items([_item("x.txt"), _item("y.txt")])
@@ -81,7 +81,7 @@ class TestExternalDnDMime:
         mime = _mime_from_selection(pane)
         assert not mime.hasUrls()
         assert mime.hasText()
-        assert "/tmp/a.txt" in mime.text()
+        assert str(Path("/tmp/a.txt")) in mime.text()
 
 
 class TestMarkedDnDMime:
@@ -100,9 +100,9 @@ class TestMarkedDnDMime:
         mime = table.mimeData(table.selectedIndexes())
         raw = mime.data("application/x-biome-fm-paths").data().decode()
         paths = set(raw.splitlines())
-        assert "/tmp/a.txt" in paths
-        assert "/tmp/b.py" in paths
-        assert "/tmp/subdir" not in paths
+        assert str(Path("/tmp/a.txt")) in paths
+        assert str(Path("/tmp/b.py")) in paths
+        assert str(Path("/tmp/subdir")) not in paths
 
     def test_empty_marks_falls_back_to_indexes(self, pane):
         """No marks -> original behavior: only selected rows in mime."""
@@ -112,9 +112,9 @@ class TestMarkedDnDMime:
         mime = table.mimeData(table.selectedIndexes())
         raw = mime.data("application/x-biome-fm-paths").data().decode()
         paths = set(raw.splitlines())
-        assert "/tmp/a.txt" in paths
-        assert "/tmp/b.py" in paths
-        assert "/tmp/subdir" in paths
+        assert str(Path("/tmp/a.txt")) in paths
+        assert str(Path("/tmp/b.py")) in paths
+        assert str(Path("/tmp/subdir")) in paths
 
     def test_marks_exclude_dotdot(self, pane):
         """'..' must never appear in DnD mime data even if somehow marked."""
@@ -128,7 +128,7 @@ class TestMarkedDnDMime:
         raw = mime.data("application/x-biome-fm-paths").data().decode()
         paths = set(raw.splitlines())
         assert "/" not in paths
-        assert "/tmp/real.txt" in paths
+        assert str(Path("/tmp/real.txt")) in paths
 
     def test_marked_count_in_urls(self, pane):
         """Exactly N marks -> exactly N URLs."""

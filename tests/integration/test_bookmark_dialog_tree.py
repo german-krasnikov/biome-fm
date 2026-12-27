@@ -83,7 +83,7 @@ def test_tree_shows_dir_inside_submenu(dialog):
     assert submenu_item.childCount() == 1
     child = submenu_item.child(0)
     assert child.data(0, _KIND_ROLE) == "dir"
-    assert child.data(0, _PATH_ROLE) == "/a"
+    assert child.data(0, _PATH_ROLE) == str(Path("/a"))
 
 
 # ── 3. separator ──────────────────────────────────────────────────────────────

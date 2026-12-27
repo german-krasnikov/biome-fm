@@ -59,7 +59,7 @@ class TestToolTip:
     def test_tooltip_contains_path(self, model):
         model.set_items([_item("readme.md")])
         tip = model.data(model.index(0, 0), Qt.ItemDataRole.ToolTipRole)
-        assert "/tmp/readme.md" in tip
+        assert str(Path("/tmp/readme.md")) in tip
 
     def test_tooltip_contains_size(self, model):
         model.set_items([_item("readme.md", size=512)])

@@ -21,7 +21,7 @@ def test_set_nav_history_populates_combo(pane):
 
 def test_set_path_updates_lineedit(pane):
     pane.set_path(Path("/foo/bar"))
-    assert pane._path_bar._combo.lineEdit().text() == "/foo/bar"
+    assert pane._path_bar._combo.lineEdit().text() == str(Path("/foo/bar"))
 
 
 def test_combo_activated_emits_path_change(pane, qtbot):

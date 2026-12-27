@@ -88,7 +88,7 @@ class TestSymlinkDisplay:
             is_symlink=True, symlink_target=Path("/target/path"),
         )
         model.set_items([item])
-        assert model.data(model.index(0, COL_NAME)) == "link → /target/path"
+        assert model.data(model.index(0, COL_NAME)) == f"link \u2192 {Path('/target/path')}"
 
     def test_regular_file_name_unchanged(self, qapp):
         model = DirectoryModel()
