@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import codecs
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -156,6 +157,7 @@ def test_a_path_that_is_no_local_file_is_read_only(tmp_path: Path) -> None:
         assert _editor(path)[1].read_only
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="chmod and symlinks not supported on Windows")
 def test_permissions_links_and_hard_links_survive(tmp_path: Path) -> None:
     folder = tmp_path / "real"
     folder.mkdir()

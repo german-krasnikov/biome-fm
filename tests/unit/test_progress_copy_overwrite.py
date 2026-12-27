@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import threading
 import zipfile
 from pathlib import Path
@@ -40,6 +41,7 @@ def _failing_report(*_args) -> None:
     raise OSError("disk full")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not preserve Unix file modes")
 def test_overwrite_leaves_only_the_new_file(tmp_path: Path) -> None:
     src = _write(tmp_path / "src" / "a.txt", NEW)
     os.chmod(src, 0o640)
@@ -152,6 +154,7 @@ def archive(tmp_path: Path) -> Path:
     return path
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not preserve Unix file modes")
 def test_archive_file_replaces_the_old_one_when_complete(tmp_path: Path, archive: Path) -> None:
     old = _write(tmp_path / "dst" / "a.txt", b"old")
     old.chmod(0o600)

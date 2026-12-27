@@ -140,7 +140,7 @@ class ComparePresenter:
                     p = dp / fname
                     try:
                         st = p.stat()
-                        rel = str(p.relative_to(root))
+                        rel = p.relative_to(root).as_posix()
                         result[rel] = FileItem(
                             name=fname, path=p, is_dir=False,
                             size=st.st_size, modified=st.st_mtime,

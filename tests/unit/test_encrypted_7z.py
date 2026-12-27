@@ -34,7 +34,7 @@ def test_execute_calls_7z_with_correct_args(mock_which, mock_run):
     assert "-p" in cmd
     assert "-psecret" not in cmd  # password must NOT appear in argv
     assert "-mhe=on" in cmd
-    assert str(archive) in cmd
+    assert archive.as_posix() in cmd
     assert "/tmp/a.txt" in cmd
     assert "/tmp/b.txt" in cmd
     # password passed via stdin

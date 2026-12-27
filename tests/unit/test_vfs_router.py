@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import zipfile
+import sys
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,7 @@ def remotes() -> tuple[VFSRouter, _Remote, _Remote]:
     return router, one, two
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows tmp_path drive letter corrupts sftp:// URI")
 @pytest.mark.parametrize("op", ["copy", "move"])
 def test_local_to_remote_is_refused(remotes, tmp_path: Path, op: str) -> None:
     router, one, _ = remotes

@@ -18,8 +18,8 @@ def test_multifield_path_no_junk():
     out = "CH|/path/to/file.txt|False|NO_MERGES"
     items = parse_status(out, _CWD)
     assert items[0].path == Path("/path/to/file.txt")
-    assert "False" not in str(items[0].path)
-    assert "NO_MERGES" not in str(items[0].path)
+    assert "False" not in items[0].path.as_posix()
+    assert "NO_MERGES" not in items[0].path.as_posix()
 
 
 def test_multifield_statuses_correct():
@@ -38,7 +38,7 @@ def test_plain_space_format_strips_trailing_metadata():
     )
     items = parse_status(out, _CWD)
     assert len(items) == 2
-    assert str(items[0].path) == "/Users/user/workspace/file.asset"
-    assert "False" not in str(items[0].path)
-    assert "NO_MERGES" not in str(items[0].path)
-    assert str(items[1].path) == "/Users/user/workspace/script.cs"
+    assert items[0].path.as_posix() == "/Users/user/workspace/file.asset"
+    assert "False" not in items[0].path.as_posix()
+    assert "NO_MERGES" not in items[0].path.as_posix()
+    assert items[1].path.as_posix() == "/Users/user/workspace/script.cs"

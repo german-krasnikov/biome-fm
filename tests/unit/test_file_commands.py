@@ -1,6 +1,7 @@
 """Unit tests for file commands (no real FS except MkdirCmd)."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -58,6 +59,7 @@ def test_delete_description_plural() -> None:
 
 # --- MkdirCmd ---
 
+@pytest.mark.skipif(sys.platform == "win32", reason="backslash is path separator on Windows; Path splits it")
 def test_mkdir_invalid_name_raises() -> None:
     # backslash is a Windows path separator — rejected as invalid directory name
     with pytest.raises(ValueError):

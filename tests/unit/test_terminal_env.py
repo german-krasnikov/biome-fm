@@ -21,7 +21,7 @@ def panel(qtbot, monkeypatch):
 
 def test_start_sets_biome_cwd(panel, tmp_path):
     panel.start(tmp_path)
-    assert panel._proc.processEnvironment().value("BIOME_CWD") == str(tmp_path)
+    assert panel._proc.processEnvironment().value("BIOME_CWD") == tmp_path.as_posix()
 
 
 def test_start_sets_biome_selected(panel, tmp_path):

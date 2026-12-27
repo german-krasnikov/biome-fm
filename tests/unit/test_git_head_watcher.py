@@ -1,6 +1,7 @@
 """Unit tests for GitStatusWorker HEAD mtime polling."""
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 from unittest.mock import patch
@@ -42,7 +43,8 @@ def test_head_change_triggers_refresh(qtbot, tmp_path):
         # First _check_head records mtime (no re-trigger yet if first call)
         # Second call after mtime change should re-trigger
         w._check_head()  # records initial mtime
-        head.touch()     # bump mtime
+        future = time.time() + 2
+        os.utime(head, times=(future, future))  # explicit future mtime for Windows
         w._check_head()  # detects change → re-trigger
 
         assert mock_submit.call_count == 2

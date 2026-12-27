@@ -24,7 +24,7 @@ def test_quick_look_mac_calls_qlmanage(tmp_path: Path) -> None:
         plat.quick_look(target)
     mock_popen.assert_called_once()
     args = mock_popen.call_args[0][0]
-    assert args == ["qlmanage", "-p", str(target)]
+    assert args == ["qlmanage", "-p", target.as_posix()]
 
 
 def test_quick_look_linux_calls_xdg_open(tmp_path: Path) -> None:
@@ -38,7 +38,7 @@ def test_quick_look_linux_calls_xdg_open(tmp_path: Path) -> None:
         plat.quick_look(target)
     mock_popen.assert_called_once()
     args = mock_popen.call_args[0][0]
-    assert args == ["xdg-open", str(target)]
+    assert args == ["xdg-open", target.as_posix()]
 
 
 def test_quick_look_skips_dotdot() -> None:

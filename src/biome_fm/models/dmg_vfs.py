@@ -33,7 +33,7 @@ class DmgVFS:
     def unmount(self) -> None:
         if self._mount:
             subprocess.run(
-                ["hdiutil", "detach", str(self._mount)],
+                ["hdiutil", "detach", self._mount.as_posix()],
                 timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
             self._mount = None
