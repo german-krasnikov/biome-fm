@@ -551,13 +551,13 @@ class PanePresenter:
 
     def drain_nav(self) -> None:
         """Drain async listdir results — called from main thread via QTimer."""
-        try:
-            path, result, cursor, same_dir = self._nav_queue.get_nowait()
-        except queue.Empty:
-            return
-
-        if path != self._nav_pending:
-            return  # stale result; user already navigated elsewhere
+        while True:
+            try:
+                path, result, cursor, same_dir = self._nav_queue.get_nowait()
+            except queue.Empty:
+                return
+            if path == self._nav_pending:
+                break  # found the result for the current navigation
 
         if isinstance(result, OSError):
             self._cwd = self._prev_cwd  # rollback optimistic _cwd
