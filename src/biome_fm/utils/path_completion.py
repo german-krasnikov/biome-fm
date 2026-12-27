@@ -10,7 +10,7 @@ def path_completions(text: str) -> list[str]:
     """Return sorted glob matches for text if it looks like a path.
 
     Returns empty list for non-path text (commands, empty string, etc.).
-    Supports absolute paths (/… or C:\…), tilde (~…), and relative (./ …).
+    Supports absolute paths (/…, or C:\\… on Windows), tilde (~…), and relative (./ …).
     """
     if not text or not (os.path.isabs(text) or text.startswith("~") or text.startswith("./")):
         return []
