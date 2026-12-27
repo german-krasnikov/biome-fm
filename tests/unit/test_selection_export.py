@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 def _export_paths(paths):
-    return "\n".join(str(p) for p in paths)
+    return "\n".join(p.as_posix() for p in paths)
 
 
 def test_export_paths_to_text():

@@ -13,7 +13,7 @@ def test_search_bookmark_roundtrip() -> None:
         name="Find TODOs",
     )
     assert node.kind == "search"
-    params = parse_search_uri(str(node.path))
+    params = parse_search_uri(node.path.as_posix())
     assert params["name"] == "*.py"
     assert params["content"] == "TODO"
 

@@ -201,6 +201,8 @@ class ProgressMoveCmd(Command):
                 f"Cannot move '{src.name}' to '{self._dest_dir}': "
                 "moving between a local and a remote folder is not supported"
             )
+        if not is_remote_path(src) and not os.path.lexists(src):
+            raise FileNotFoundError(f"'{src.name}' is missing or inaccessible")
         if src.is_dir() and not src.is_symlink() and _is_inside(self._dest_dir, src):
             raise OSError(f"Cannot move '{src.name}' into itself")
         if os.path.lexists(src) and not os.access(src.parent, os.W_OK):

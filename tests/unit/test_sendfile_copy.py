@@ -29,7 +29,7 @@ def test_copy_falls_back_on_error(tmp_path: Path, vfs: LocalVFS) -> None:
     dst = tmp_path / "dst.txt"
     src.write_bytes(b"fallback content")
 
-    with patch("biome_fm.models.vfs.os.sendfile", side_effect=OSError("mock sendfile fail")):
+    with patch("biome_fm.models.vfs.os.sendfile", side_effect=OSError("mock sendfile fail"), create=True):
         vfs.copy(src, dst)
 
     assert dst.read_bytes() == b"fallback content"

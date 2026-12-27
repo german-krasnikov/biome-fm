@@ -30,11 +30,13 @@ jobs:
           python-version: "3.13"
 
       - name: Install dev deps
-        run: uv sync --extra dev --extra ai --extra perf
-
-      - name: Install glass extra (macOS only)
-        if: runner.os == 'macOS'
-        run: uv sync --extra glass
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            uv sync --extra dev --extra ai --extra perf --extra glass
+          else
+            uv sync --extra dev --extra ai --extra perf
+          fi
 
       - name: Install Qt system libs (Linux only)
         if: runner.os == 'Linux'
