@@ -33,9 +33,9 @@ def parse_search_uri(uri: str) -> dict[str, str]:
 
     Handles both `search://name=*.py&content=TODO` and the Path-normalized
     form `search:/name=*.py&content=TODO` (Path() collapses double slashes).
-    Also handles Windows backslash mangling of URI paths.
+    Windows path mangling is handled by callers, which pass as_posix() instead of str().
+    Backslashes in search values (e.g. content=a\\b) are preserved on all platforms.
     """
-    uri = uri.replace("\\", "/")
     parsed = urlparse(uri)
     # query > netloc > path (Path() normalizes // → /, params end up in path)
     raw = parsed.query or parsed.netloc or parsed.path.lstrip("/")

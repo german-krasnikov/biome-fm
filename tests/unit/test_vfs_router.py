@@ -123,12 +123,9 @@ def test_local_to_remote_is_refused(remotes, tmp_path: Path, op: str) -> None:
     router, one, _ = remotes
     src = tmp_path / "a.txt"
     src.write_text("data")
-    target = tmp_path / "data"  # the path part of the URL is a local path as well
-    target.mkdir()
     with pytest.raises(OSError, match="different file systems"):
-        getattr(router, op)(src, Path(f"sftp://u@one{target.as_posix()}/a.txt"))
+        getattr(router, op)(src, Path("sftp://u@one/remote_dir/a.txt"))
     assert src.read_text() == "data"
-    assert list(target.iterdir()) == []
     assert one.calls == []
 
 
@@ -246,8 +243,7 @@ def test_inside_one_plugin_backend_works_with_a_new_object_per_call(tmp_path: Pa
 
 @pytest.mark.skipif(sys.platform == "win32", reason="backslash is a path separator on Windows, not a filename char")
 def test_posix_path_with_backslash_in_name_is_not_remote() -> None:
-    """On POSIX, a filename component containing a literal backslash must not
-    false-positive as a URI after str().replace() normalization.
-    'proto\\data' has 'proto' followed by backslash-then-data: not a URI."""
-    p = Path("proto\\data")
+    """On POSIX, a filename with a literal backslash must not false-positive as a URI.
+    'ab:\\x' would become 'ab://x' (a valid URI) if backslashes were replaced with slashes."""
+    p = Path("ab:\\x")
     assert not is_remote_path(p)

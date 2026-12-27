@@ -36,7 +36,7 @@ def test_an_existing_file_is_refused_and_kept(tmp_path: Path) -> None:
     assert p.read_text() == "precious"
 
 
-def test_a_link_that_points_nowhere_is_refused(symlink_capable,tmp_path: Path) -> None:
+def test_a_link_that_points_nowhere_is_refused(symlink_capable, tmp_path: Path) -> None:
     p = tmp_path / "link"
     p.symlink_to(tmp_path / "missing")
     with pytest.raises(FileExistsError):

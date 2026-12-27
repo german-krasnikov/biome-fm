@@ -25,6 +25,12 @@ def test_search_uri_parsing() -> None:
     assert params["content"] == "FIXME"
 
 
+def test_backslash_in_search_value_is_preserved() -> None:
+    """A literal backslash in a query value must not be corrupted by the parser."""
+    params = parse_search_uri(r"search://content=a\b")
+    assert params["content"] == "a\\b"
+
+
 # ── SearchCoordinator.request_search_from_template ────────────────────────────
 
 from unittest.mock import ANY, MagicMock, patch  # noqa: E402

@@ -41,4 +41,4 @@ def test_unmount_calls_hdiutil():
         mock_run.assert_called_once()
         args = mock_run.call_args[0][0]
         assert args[:2] == ["hdiutil", "detach"]
-        assert "/Volumes/test" in args
+        assert str(Path("/Volumes/test")) in args

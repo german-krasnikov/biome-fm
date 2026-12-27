@@ -41,7 +41,7 @@ def test_system_index_search_with_root(monkeypatch):
     monkeypatch.setattr("subprocess.run", capturing_run)
     system_index_search("foo", root=Path("/Users/foo"))
     assert "-onlyin" in calls[0]
-    assert "/Users/foo" in calls[0]
+    assert str(Path("/Users/foo")) in calls[0]
 
 
 def test_system_index_search_timeout(monkeypatch):

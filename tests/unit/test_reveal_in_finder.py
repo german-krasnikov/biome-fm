@@ -15,7 +15,7 @@ class TestRevealInFinder:
             plat.reveal_in_finder(Path("/tmp/foo.txt"))
         mock.assert_called_once()
         cmd = mock.call_args[0][0]
-        assert cmd == ["open", "-R", "/tmp/foo.txt"]
+        assert cmd == ["open", "-R", str(Path("/tmp/foo.txt"))]
 
     def test_win_uses_explorer_select(self):
         with patch.object(plat, "IS_MAC", False), \
@@ -24,7 +24,7 @@ class TestRevealInFinder:
             plat.reveal_in_finder(Path("/tmp/foo.txt"))
         mock.assert_called_once()
         cmd = mock.call_args[0][0]
-        assert cmd == ["explorer", "/select,/tmp/foo.txt"]
+        assert cmd == ["explorer", f"/select,{Path('/tmp/foo.txt')}"]
 
     def test_linux_uses_xdg_open_parent(self):
         with patch.object(plat, "IS_MAC", False), \
@@ -33,4 +33,4 @@ class TestRevealInFinder:
             plat.reveal_in_finder(Path("/tmp/sub/foo.txt"))
         mock.assert_called_once()
         cmd = mock.call_args[0][0]
-        assert cmd == ["xdg-open", "/tmp/sub"]
+        assert cmd == ["xdg-open", str(Path("/tmp/sub"))]

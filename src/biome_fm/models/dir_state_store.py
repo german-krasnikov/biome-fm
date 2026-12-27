@@ -19,14 +19,14 @@ class DirStateStore:
         atexit.register(self._flush)
 
     def save(self, dir_path: Path, state: ViewState) -> None:
-        key = dir_path.as_posix()
+        key = str(dir_path)
         self._data.pop(key, None)
         self._data[key] = {"sort_col": state.sort_col, "sort_asc": state.sort_asc, "filter": state.filter}
         if len(self._data) > _MAX:
             self._data.popitem(last=False)  # evict oldest
 
     def load(self, dir_path: Path) -> ViewState | None:
-        raw = self._data.get(dir_path.as_posix())
+        raw = self._data.get(str(dir_path))
         if raw is None:
             return None
         return ViewState(sort_col=raw["sort_col"], sort_asc=raw["sort_asc"], filter=raw["filter"])

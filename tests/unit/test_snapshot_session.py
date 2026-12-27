@@ -19,6 +19,6 @@ def test_snapshot_session_pure():
     right_tabs.active_idx = 0
 
     state = _snapshot_session(coord, left_tabs, right_tabs)
-    assert state.left.tabs[0].path == "/tmp/a"
+    assert state.left.tabs[0].path == str(Path("/tmp/a"))
     assert state.right.active_idx == 0
     assert state.preview.state == "hidden"

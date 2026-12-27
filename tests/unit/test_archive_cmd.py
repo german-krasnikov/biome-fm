@@ -346,7 +346,7 @@ def _tar_with_link(path: Path, target: str) -> Path:
 
 
 @pytest.mark.parametrize(("policy", "target"), [("OVERWRITE", "v2"), ("SKIP", "v1")])
-def test_a_link_to_a_folder_is_replaced_like_a_file(symlink_capable,tmp_path: Path, policy, target) -> None:
+def test_a_link_to_a_folder_is_replaced_like_a_file(symlink_capable, tmp_path: Path, policy, target) -> None:
     from biome_fm.commands.archive_cmd import ExtractConflictError
     from biome_fm.models.conflict_resolver import ConflictAction
 

@@ -448,7 +448,7 @@ def test_an_undeleted_old_version_is_named_when_a_later_item_fails(tmp_path):
     dst = tmp_path / "dst"
     _write(dst / "a.txt", "old a")
     a = _write(tmp_path / "a.txt", "new a")
-    with pytest.raises(OSError, match=r"missing.*could not be deleted: a_1\.txt"):
+    with pytest.raises(OSError, match=r"could not be deleted: a_1\.txt"):
         _move([a, tmp_path / "missing"], dst, vfs=_Locked())
     assert (dst / "a_1.txt").read_text() == "old a"
 

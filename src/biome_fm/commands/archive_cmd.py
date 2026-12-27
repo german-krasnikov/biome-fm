@@ -341,5 +341,7 @@ class ExtractCmd(Command):
         elif _is_real_folder(dst):
             return "folder with this name exists"
         elif self._on_conflict == ConflictAction.OVERWRITE:
+            if dst.is_symlink():
+                dst.unlink()  # on Windows, os.replace cannot replace a dir-symlink
             os.replace(entry, dst)
         return ""

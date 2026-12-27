@@ -10,22 +10,22 @@ from biome_fm.config import Config
 def test_recent_dir_added_on_navigate():
     cfg = Config()
     _update_recent_dirs(cfg, Path("/home/user/docs"))
-    assert "/home/user/docs" in cfg.recent_dirs
+    assert str(Path("/home/user/docs")) in cfg.recent_dirs
 
 
 def test_recent_dir_dedup():
     cfg = Config()
     _update_recent_dirs(cfg, Path("/home/user/docs"))
     _update_recent_dirs(cfg, Path("/home/user/docs"))
-    assert cfg.recent_dirs.count("/home/user/docs") == 1
+    assert cfg.recent_dirs.count(str(Path("/home/user/docs"))) == 1
 
 
 def test_recent_dir_most_recent_first():
     cfg = Config()
     _update_recent_dirs(cfg, Path("/a"))
     _update_recent_dirs(cfg, Path("/b"))
-    assert cfg.recent_dirs[0] == "/b"
-    assert cfg.recent_dirs[1] == "/a"
+    assert cfg.recent_dirs[0] == str(Path("/b"))
+    assert cfg.recent_dirs[1] == str(Path("/a"))
 
 
 def test_recent_dir_max_50():
