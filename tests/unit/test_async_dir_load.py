@@ -106,3 +106,15 @@ def test_oserror_shows_error(presenter, view):
     presenter.drain_nav()
     assert view.errors
     assert presenter._cwd is None
+
+
+def test_drain_skips_stale_result_queued_before_the_pending_one(presenter, view, tmp_path):
+    """One drain delivers the current directory even if an older result is first in the queue."""
+    (tmp_path / "a.txt").touch()
+    presenter.navigate_to(tmp_path)
+    presenter._nav_future.result()
+    pending = presenter._nav_queue.get_nowait()
+    presenter._nav_queue.put((tmp_path / "old", [], None, False))
+    presenter._nav_queue.put(pending)
+    presenter.drain_nav()
+    assert any(i.name == "a.txt" for i in view.items)
