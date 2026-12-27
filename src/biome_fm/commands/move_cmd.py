@@ -102,7 +102,7 @@ class MoveCmd(Command):
         return f"Move {n} item{'s' if n != 1 else ''}"
 
     def preview(self) -> list[str]:
-        return [f"Move {s.name}  →  {(self._dest_dir / s.name).as_posix()}" for s in self._sources]
+        return [f"Move {s.name}  →  {self._dest_dir / s.name}" for s in self._sources]
 
 
 class ProgressMoveCmd(Command):
@@ -201,8 +201,6 @@ class ProgressMoveCmd(Command):
                 f"Cannot move '{src.name}' to '{self._dest_dir}': "
                 "moving between a local and a remote folder is not supported"
             )
-        if not is_remote_path(src) and not os.path.lexists(src):
-            raise FileNotFoundError(f"'{src.name}' is missing or inaccessible")
         if src.is_dir() and not src.is_symlink() and _is_inside(self._dest_dir, src):
             raise OSError(f"Cannot move '{src.name}' into itself")
         if os.path.lexists(src) and not os.access(src.parent, os.W_OK):

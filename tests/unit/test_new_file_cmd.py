@@ -1,7 +1,6 @@
 """Tests for NewFileCmd."""
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
@@ -37,8 +36,7 @@ def test_an_existing_file_is_refused_and_kept(tmp_path: Path) -> None:
     assert p.read_text() == "precious"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="symlinks require admin or Developer Mode on Windows")
-def test_a_link_that_points_nowhere_is_refused(tmp_path: Path) -> None:
+def test_a_link_that_points_nowhere_is_refused(symlink_capable,tmp_path: Path) -> None:
     p = tmp_path / "link"
     p.symlink_to(tmp_path / "missing")
     with pytest.raises(FileExistsError):

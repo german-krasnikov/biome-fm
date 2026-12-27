@@ -59,9 +59,10 @@ def test_delete_description_plural() -> None:
 
 # --- MkdirCmd ---
 
-@pytest.mark.skipif(sys.platform == "win32", reason="backslash is path separator on Windows; Path splits it")
+@pytest.mark.skipif(sys.platform == "win32", reason="Path('/a') / 'foo\\bar' on Windows splits at backslash, yielding .name=='bar' — the app never receives the invalid component")
 def test_mkdir_invalid_name_raises() -> None:
-    # backslash is a Windows path separator — rejected as invalid directory name
+    # On POSIX a backslash in a path component is a legal char the app must reject.
+    # On Windows Path itself splits it; the behaviour cannot be reproduced there.
     with pytest.raises(ValueError):
         MkdirCmd(Path("/a") / "foo\\bar", SpyVFS())
 

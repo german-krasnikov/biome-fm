@@ -41,14 +41,15 @@ def _failing_report(*_args) -> None:
     raise OSError("disk full")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not preserve Unix file modes")
 def test_overwrite_leaves_only_the_new_file(tmp_path: Path) -> None:
     src = _write(tmp_path / "src" / "a.txt", NEW)
-    os.chmod(src, 0o640)
+    if sys.platform != "win32":
+        os.chmod(src, 0o640)
     dst = _write(tmp_path / "dst" / "a.txt", b"old").parent
     _copy([src], dst)
     assert (dst / "a.txt").read_bytes() == NEW
-    assert (dst / "a.txt").stat().st_mode & 0o777 == 0o640
+    if sys.platform != "win32":
+        assert (dst / "a.txt").stat().st_mode & 0o777 == 0o640  # Windows does not preserve Unix modes
     assert (dst / "a.txt").stat().st_mtime == src.stat().st_mtime
     assert _names(dst) == ["a.txt"]
 
@@ -154,16 +155,17 @@ def archive(tmp_path: Path) -> Path:
     return path
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not preserve Unix file modes")
 def test_archive_file_replaces_the_old_one_when_complete(tmp_path: Path, archive: Path) -> None:
     old = _write(tmp_path / "dst" / "a.txt", b"old")
-    old.chmod(0o600)
+    if sys.platform != "win32":
+        old.chmod(0o600)
     with pytest.raises(OSError, match="disk full"):
         _copy([archive / "proj" / "a.txt"], old.parent, vfs=VFSRouter(), report=_failing_report)
     assert old.read_bytes() == b"old"
     _copy([archive / "proj" / "a.txt"], old.parent, vfs=VFSRouter())
     assert old.read_bytes() == NEW
-    assert old.stat().st_mode & 0o777 == 0o600
+    if sys.platform != "win32":
+        assert old.stat().st_mode & 0o777 == 0o600  # Windows does not preserve Unix modes
     assert _names(old.parent) == ["a.txt"]
 
 

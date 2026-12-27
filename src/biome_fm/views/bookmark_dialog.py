@@ -100,7 +100,7 @@ class BookmarkDialog(QDialog):
                         if label and label != str(node.path) else str(node.path))
                 item.setText(0, text)
                 item.setData(0, _KIND_ROLE, "dir")
-                item.setData(0, _PATH_ROLE, node.path.as_posix())
+                item.setData(0, _PATH_ROLE, str(node.path))
                 item.setData(0, _NAME_ROLE, node.name or "")
             elif node.kind == "submenu":
                 item.setText(0, node.name)
@@ -180,7 +180,7 @@ class BookmarkDialog(QDialog):
         label = p.name or str(p)
         item.setText(0, f"{label}  —  {p}")
         item.setData(0, _KIND_ROLE, "dir")
-        item.setData(0, _PATH_ROLE, p.as_posix())
+        item.setData(0, _PATH_ROLE, str(p))
         item.setData(0, _NAME_ROLE, "")
         parent_item.addChild(item)
         if parent_item is not self._tree.invisibleRootItem():

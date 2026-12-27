@@ -81,7 +81,6 @@ class TestLocalVFS:
         f.touch()
         assert vfs.exists(f)
 
-    @pytest.mark.skipif(sys.platform == "win32", reason="Windows file locking prevents open self-copy")
     def test_local_copy_same_file_raises_not_truncates(self, tmp_path: Path) -> None:
         f = tmp_path / "data.txt"
         f.write_text("important")

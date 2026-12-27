@@ -67,7 +67,7 @@ class SearchResultsModel(QAbstractTableModel):
             if col == 0:
                 return r.item.name
             if col == 1:
-                return r.item.path.parent.as_posix()
+                return str(r.item.path.parent)
             if col == 2:
                 return r.item.size_str
             if col == 3:
@@ -75,7 +75,7 @@ class SearchResultsModel(QAbstractTableModel):
                     return ""
                 return datetime.datetime.fromtimestamp(r.item.modified).strftime("%Y-%m-%d %H:%M")
         if role == Qt.ItemDataRole.ToolTipRole:
-            return r.item.path.as_posix()
+            return str(r.item.path)
         if role == Qt.ItemDataRole.UserRole:
             return r
         return None
@@ -230,7 +230,7 @@ class SearchResultsPanel(QWidget):
         menu = QMenu(self.window())
         menu.addAction("Go to File", lambda: self.navigate_to_file.emit(
             result.item.path.parent, result.item.name))
-        menu.addAction("Copy Path", lambda: QApplication.clipboard().setText(result.item.path.as_posix()))
+        menu.addAction("Copy Path", lambda: QApplication.clipboard().setText(str(result.item.path)))
         menu.addSeparator()
         menu.addAction("Copy", lambda r=result: self._emit_context_action(r, "copy"))
         menu.addAction("Move", lambda r=result: self._emit_context_action(r, "move"))

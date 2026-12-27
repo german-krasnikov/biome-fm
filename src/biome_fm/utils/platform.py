@@ -23,10 +23,10 @@ def get_modifier_name() -> str:
 def quick_look(path: Path) -> None:
     """Open file with platform Quick Look / preview."""
     if IS_MAC:
-        subprocess.Popen(["qlmanage", "-p", path.as_posix()],
+        subprocess.Popen(["qlmanage", "-p", str(path)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif IS_LINUX:
-        subprocess.Popen(["xdg-open", path.as_posix()],
+        subprocess.Popen(["xdg-open", str(path)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif IS_WIN:
         import os
@@ -42,13 +42,13 @@ def quick_look_item(item: FileItem | None) -> None:
 def reveal_in_finder(path: Path) -> None:
     """Reveal path in platform file manager."""
     if IS_MAC:
-        subprocess.Popen(["open", "-R", path.as_posix()],
+        subprocess.Popen(["open", "-R", str(path)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif IS_WIN:
-        subprocess.Popen(["explorer", f"/select,{path.as_posix()}"],
+        subprocess.Popen(["explorer", f"/select,{path}"],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     else:
-        subprocess.Popen(["xdg-open", path.parent.as_posix()],
+        subprocess.Popen(["xdg-open", str(path.parent)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -56,7 +56,7 @@ def open_terminal(path: Path) -> None:
     """Open a terminal at path (or its parent if path is a file)."""
     d = path if path.is_dir() else path.parent
     if IS_MAC:
-        subprocess.Popen(["open", "-a", "Terminal", d.as_posix()],
+        subprocess.Popen(["open", "-a", "Terminal", str(d)],
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif IS_WIN:
         subprocess.Popen(["cmd", "/c", "start", "cmd"],
@@ -72,6 +72,6 @@ def share_files(paths: list[Path]) -> None:
     if not IS_MAC or not paths:
         return
     subprocess.Popen(
-        ["open", "--share"] + [p.as_posix() for p in paths],
+        ["open", "--share"] + [str(p) for p in paths],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )

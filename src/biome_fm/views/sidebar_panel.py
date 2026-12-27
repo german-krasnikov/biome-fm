@@ -49,7 +49,7 @@ class SidebarPanel(QWidget):
         items: dict[Path, str] = {}
         for p in paths:
             free_gb = max(0, QStorageInfo(str(p)).bytesAvailable()) / 1_073_741_824
-            items[p] = f"{p.name or p.as_posix()}  ({free_gb:.1f} GB free)"
+            items[p] = f"{p.name or str(p)}  ({free_gb:.1f} GB free)"
         self._populate(0, items)
 
     def set_bookmarks(self, nodes) -> None:

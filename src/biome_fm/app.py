@@ -344,7 +344,7 @@ def _wire_info_cursor(view: object, ip: object) -> None:
 
 def _update_recent_dirs(cfg: object, path: Path) -> None:
     """Prepend path to cfg.recent_dirs, dedup, limit 50."""
-    s = path.as_posix()
+    s = str(path)
     dirs = [d for d in cfg.recent_dirs if d != s]
     dirs.insert(0, s)
     cfg.recent_dirs = dirs[:50]
@@ -453,11 +453,11 @@ def _snapshot_session(coord, left_tabs, right_tabs) -> SessionState:
     panel_states = coord.save_state()
     return SessionState(
         left=PaneSideState(
-            tabs=[TabState(p.as_posix()) for p in left_tabs.paths()],
+            tabs=[TabState(str(p)) for p in left_tabs.paths()],
             active_idx=left_tabs.active_idx,
         ),
         right=PaneSideState(
-            tabs=[TabState(p.as_posix()) for p in right_tabs.paths()],
+            tabs=[TabState(str(p)) for p in right_tabs.paths()],
             active_idx=right_tabs.active_idx,
         ),
         preview=PanelSession(**panel_states.get("preview", {})),

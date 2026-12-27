@@ -303,14 +303,14 @@ def test_extract_does_not_write_through_a_link_that_leaves_the_folder(tmp_path: 
     assert (outside / "a.txt").read_text() == "outside"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not preserve Unix file modes")
 def test_tar_modes_and_times_are_kept(tmp_path: Path) -> None:
     archive = _tar(tmp_path / "x.tar.gz", {"run.sh": "echo"})
     dest = tmp_path / "dest"
     dest.mkdir()
     ExtractCmd(archive, dest).execute()
     st = (dest / "run.sh").stat()
-    assert st.st_mode & 0o777 == 0o755
+    if sys.platform != "win32":
+        assert st.st_mode & 0o777 == 0o755  # Unix file modes not preserved on Windows
     assert st.st_mtime == 1_000_000
 
 
@@ -346,8 +346,7 @@ def _tar_with_link(path: Path, target: str) -> Path:
 
 
 @pytest.mark.parametrize(("policy", "target"), [("OVERWRITE", "v2"), ("SKIP", "v1")])
-@pytest.mark.skipif(sys.platform == "win32", reason="symlink handling requires admin on Windows")
-def test_a_link_to_a_folder_is_replaced_like_a_file(tmp_path: Path, policy, target) -> None:
+def test_a_link_to_a_folder_is_replaced_like_a_file(symlink_capable,tmp_path: Path, policy, target) -> None:
     from biome_fm.commands.archive_cmd import ExtractConflictError
     from biome_fm.models.conflict_resolver import ConflictAction
 

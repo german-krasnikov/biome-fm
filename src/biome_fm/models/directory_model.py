@@ -318,7 +318,7 @@ class DirectoryModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.ToolTipRole:
             if item.name == "..":
                 return ""
-            parts = [item.path.as_posix()]
+            parts = [str(item.path)]
             if not item.is_dir and item.modified:
                 dt = datetime.datetime.fromtimestamp(item.modified)
                 parts.append(f"Modified: {dt.strftime('%Y-%m-%d %H:%M')}")
@@ -342,7 +342,7 @@ class DirectoryModel(QAbstractTableModel):
         col = index.column()
         if col == COL_NAME:
             if item.is_symlink and item.symlink_target is not None:
-                return f"{item.name} \u2192 {item.symlink_target.as_posix()}"
+                return f"{item.name} \u2192 {str(item.symlink_target)}"
             return item.name
         if col == COL_SIZE:
             if item.is_dir and item.path in self._dir_sizes:

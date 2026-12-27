@@ -157,13 +157,13 @@ def test_a_path_that_is_no_local_file_is_read_only(tmp_path: Path) -> None:
         assert _editor(path)[1].read_only
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="chmod and symlinks not supported on Windows")
-def test_permissions_links_and_hard_links_survive(tmp_path: Path) -> None:
+def test_permissions_links_and_hard_links_survive(symlink_capable, tmp_path: Path) -> None:
     folder = tmp_path / "real"
     folder.mkdir()
     real, hard, link = folder / "run.sh", tmp_path / "hard.sh", tmp_path / "link.sh"
     real.write_text("echo old")
-    real.chmod(0o755)
+    if sys.platform != "win32":
+        real.chmod(0o755)
     hard.hardlink_to(real)
     link.symlink_to(real)
     view, presenter = _editor(link)
@@ -171,7 +171,8 @@ def test_permissions_links_and_hard_links_survive(tmp_path: Path) -> None:
     presenter.save()
     assert link.is_symlink()
     assert real.read_text() == hard.read_text() == "echo new"
-    assert real.stat().st_mode & 0o777 == 0o755
+    if sys.platform != "win32":
+        assert real.stat().st_mode & 0o777 == 0o755  # Unix modes not preserved on Windows
     assert [p.name for p in folder.iterdir()] == ["run.sh"]
 
 

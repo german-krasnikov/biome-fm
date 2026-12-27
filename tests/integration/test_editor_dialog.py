@@ -124,14 +124,13 @@ def test_shift_enter_is_saved_as_a_line_end(qtbot, tmp_path: Path) -> None:
     assert f.read_bytes() == b"a\r\nb\r\nc"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="Windows charmap codec cannot encode \\u2029")
 def test_a_character_that_the_editor_cannot_keep_makes_the_file_read_only(qtbot, tmp_path: Path) -> None:
     f = tmp_path / "a.txt"
-    f.write_text("a\u2029b")
+    f.write_text("a\u2029b", encoding="utf-8")  # explicit UTF-8 avoids cp1252 failure on Windows
     dlg = _open(qtbot, f)
     assert dlg._editor.isReadOnly()
     assert not dlg._save()
-    assert f.read_text() == "a\u2029b"
+    assert f.read_text(encoding="utf-8") == "a\u2029b"
 
 
 def test_a_binary_file_opens_read_only_with_a_note(qtbot, tmp_path: Path, monkeypatch) -> None:

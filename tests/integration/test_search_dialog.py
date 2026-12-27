@@ -78,7 +78,7 @@ def test_root_shown_in_label(qtbot):
     qtbot.addWidget(dlg)
     labels = dlg.findChildren(QLabel)
     texts = [lbl.text() for lbl in labels]
-    assert any("/custom/path" in t for t in texts)
+    assert any(str(Path("/custom/path")) in t for t in texts)
 
 
 def test_get_params_cancel_returns_none(qtbot):

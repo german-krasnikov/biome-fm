@@ -19,7 +19,7 @@ def display_label(node: BookmarkNode) -> str:
         if node.name:
             return node.name
         if node.path is not None:
-            return node.path.name or node.path.as_posix()
+            return node.path.name or str(node.path)
         return ""
     if node.kind == "submenu":
         return node.name
