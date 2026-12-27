@@ -42,4 +42,4 @@ def test_atomic_write(tmp_path):
     # File must exist and be valid JSON
     assert path.exists()
     data = json.loads(path.read_text())
-    assert "/foo" in data
+    assert str(Path("/foo")) in data
